@@ -106,11 +106,7 @@ func (h Header) packHeader(msg []byte, off int, rrtype uint16, compress map[stri
 		return len(msg), err
 	}
 
-	class := uint16(0)
-	if h.Class == 0 {
-		class = ClassINET
-	}
-	off, err = packUint16(class, msg, off)
+	off, err = packUint16(h.Class, msg, off)
 	if err != nil {
 		return len(msg), err
 	}
