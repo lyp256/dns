@@ -9,6 +9,8 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+
+	"golang.org/x/net/ipv4"
 )
 
 // Default maximum number of TCP queries before we close the socket.
@@ -144,7 +146,7 @@ func (srv *Server) ListenAndServe() error {
 			return e
 		}
 		srv.PacketConn = l
-		srv.listenUDP(u)
+		srv.listenUDP(l)
 		return nil
 	}
 	return &Error{err: "bad network"}
@@ -210,13 +212,17 @@ func (srv *Server) listenTCP(ln net.Listener) {
 	}
 }
 
+const batchSize = 10
+
 // listenUDP starts a UDP listener for the server.
+// TODO 4 and 6 variants
 func (srv *Server) listenUDP(pc net.PacketConn) {
 	if srv.NotifyStartedFunc != nil {
 		srv.NotifyStartedFunc()
 	}
 
 	var wg sync.WaitGroup
+	xpc := ipv4.NewPacketConn(pc)
 
 	for {
 		select {
@@ -226,19 +232,29 @@ func (srv *Server) listenUDP(pc net.PacketConn) {
 			close(srv.exited)
 			return
 		default:
-			r := &Msg{Data: make([]byte, srv.UDPSize)}
+			bufs := make([][]byte, batchSize, batchSize)
+			msgs := make([]ipv4.Message, batchSize, batchSize)
+			for i := range batchSize {
+				bufs[i] = make([]byte, srv.UDPSize)
+				msgs[i].Buffers = [][]byte{bufs[i]}
+				msgs[i].OOB = make([]byte, oobSize)
+			}
 
-			oob := make([]byte, oobSize)
-			n, oobn, _, raddr, err := pc.(*net.UDPConn).ReadMsgUDP(r.Data, oob)
+			n, err := xpc.ReadBatch(msgs, 0)
 			if err != nil {
 				// nothing?? TODO
 				continue
 			}
 
-			oob = oob[:oobn]
-			w := &response{conn: pc.(*net.UDPConn), session: &Session{raddr, oob}, hijacked: new(atomic.Bool)}
-			r.Data = r.Data[:n]
-			go srv.serveUDP(&wg, w, r)
+			for i := range n {
+				msg := msgs[i]
+				raddr := msg.Addr
+				oob := msg.OOB[:msg.NN]
+
+				r := &Msg{Data: msg.Buffers[0][:msg.N]}
+				w := &response{conn: pc.(*net.UDPConn), session: &Session{raddr.(*net.UDPAddr), oob}, hijacked: new(atomic.Bool)}
+				go srv.serveUDP(&wg, w, r)
+			}
 		}
 	}
 }
