@@ -212,7 +212,7 @@ func (srv *Server) listenTCP(ln net.Listener) {
 	}
 }
 
-const batchSize = 10
+const batchSize = 5
 
 // listenUDP starts a UDP listener for the server.
 // TODO 4 and 6 variants
