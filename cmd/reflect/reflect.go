@@ -103,7 +103,7 @@ func handleReflect(ctx context.Context, w dns.ResponseWriter, r *dns.Msg) {
 }
 
 func serve(net string) {
-	server := &dns.Server{Addr: "[::]:8053", Net: net, ReusePort: true, MaxTCPQueries: -1}
+	server := &dns.Server{Addr: "[::]:8053", Net: net, ReusePort: true, ReuseAddr: true, MaxTCPQueries: -1}
 	if err := server.ListenAndServe(); err != nil {
 		fmt.Printf("Failed to setup the "+net+" server: %s\n", err.Error())
 	}
