@@ -1102,7 +1102,7 @@ type TKEY struct {
 	KeySize    uint16
 	Key        string `dns:"size-hex:KeySize"`
 	OtherLen   uint16
-	OtherData  string `dns:"size-hex:OtherLen"` // TODO; size-hex TODO? OtherLen??
+	OtherData  string `dns:"size-hex:OtherLen"`
 }
 
 // TKEY has no official presentation format, but this will suffice.
@@ -1474,15 +1474,7 @@ type OPT struct {
 
 func (rr *OPT) String() string { return "" }
 
-/* XXX(miek): leave here if we know for sure the generated one is OK.
-func (rr *OPT) Data() []Field {
-	fields := make([]Field, len(rr.Options))
-	for i := range rr.Options {
-		fields[i] = rr.Options[i]
-	}
-	return fields
-}
-*/
+func (rr *OPT) Data() []Field { return nil }
 
 func (rr *OPT) Len() int {
 	l := rr.Hdr.Len()

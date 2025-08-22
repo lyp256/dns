@@ -15,6 +15,7 @@ import (
 //go:generate go run len_generate.go
 //go:generate go run dsolen_generate.go
 //go:generate go run dnsutil_generate.go
+//go:generate go run data_generate.go
 
 const (
 	// DefaultMsgSize is the standard default for messages larger than 512 bytes.
@@ -53,10 +54,17 @@ type Typer interface {
 
 // Type Coder Code() for option RR???
 
-// Field is a rdata element in a resource record. The string representation can be configured in various ways:
-//   - If a Field implements the Stringer interface it will be used to return the string presentation
-//   - Otherwise if the field is a basic Go type, it will be converted to a string will be used.
-type Field any
+// Field is a rdata element in a resource record. Most rdata elements are basic numbers or strings. But some
+// strings are domain names, others are hex or base64. A type-switch can thus be used, for those fields that
+// have the same type the struct tag of the rdata field in the RR definition is included in Field. This tag is
+// cleaned up slightly:
+//   - name: always 'domain-name'
+//   - tag with 'size-xx:Fieldname', 'size-' and Fieldname will be stripped, leaving xx, size-hex:SaltLength
+//     turns into 'hex'.
+type Field struct {
+	Value any
+	Tag   string
+}
 
 // The Packer interface defines the Pack and Unpack methods that are used to convert RRs to and from wire format.
 type Packer interface {

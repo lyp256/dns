@@ -52,3 +52,27 @@ func TestIsNameOpenEscape(t *testing.T) {
 		t.Fatalf("expected not ok, but got ok")
 	}
 }
+
+func TestIsBelow(t *testing.T) {
+	testcases := []struct {
+		parent string
+		child  string
+		sub    bool
+	}{
+		{"miek.nl", "miek.nl", true},
+		{"miek.nl", "ns.miek.nl", true},
+		{".", "miek.nl", true},
+		{"www.miek.nl", "ns.miek.nl", false},
+		{"m\\.iek.nl", "ns.miek.nl", false},
+		{"w\\.iek.nl", "w.iek.nl", false},
+		{"p\\\\.iek.nl", "ns.p.iek.nl", false}, // p\\.iek.nl , literal \ in domain name
+		{"miek.nl", ".", false},
+	}
+
+	for i, tc := range testcases {
+		ok := IsBelow(tc.parent, tc.child)
+		if ok != tc.sub {
+			t.Errorf("test %d, expected IsBelow %s %s, to return %t, got %t", i, tc.parent, tc.child, tc.sub, ok)
+		}
+	}
+}
