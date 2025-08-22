@@ -21,113 +21,116 @@ var hdr = `
 
 package dns
 
-import (
-	"encoding/base64"
-	"net"
-)
-
 `
 
-const out = "zdata.go"
+var outs = []string{"zdata.go", "zednsdata.go", "zdsodata.go"}
+
+var input = map[string]string{
+	"zdata.go":     "types.go",
+	"zednsdata.go": "edns_types.go",
+	"zdsodata.go":  "dso_types.go",
+}
 
 func main() {
 	flag.Parse()
-	specs, err := generate.StructTypeSpecs("types.go")
-	if err != nil {
-		log.Fatalf("Failed to generate %s: %v", out, err)
-	}
-	b := &bytes.Buffer{}
-	b.WriteString(hdr)
-
-	for _, spec := range specs {
-		rrname := spec.Name.Name
-		if slices.Contains(skip, rrname) {
-			continue
+	for _, out := range outs {
+		specs, err := generate.StructTypeSpecs(input[out])
+		if err != nil {
+			log.Fatalf("Failed to generate %s: %v", input[out], err)
 		}
+		b := &bytes.Buffer{}
+		b.WriteString(hdr)
 
-		fmt.Fprintf(b, "func (rr *%s) Data() []Field {\n", rrname)
-		fmt.Fprintf(b, "fields := []Field{}\n")
-		fmt.Fprintf(b, "f := Field{}\n")
-		fmt.Fprintf(b, "_ = f\n")
-
-		strct := spec.Type.(*ast.StructType)
-		for _, field := range strct.Fields.List {
-			if len(field.Names) == 0 {
+		for _, spec := range specs {
+			rrname := spec.Name.Name
+			if slices.Contains(skip, rrname) {
 				continue
 			}
 
-			fieldname := field.Names[0].String()
-			if fieldname == "Hdr" {
-				continue
-			}
+			fmt.Fprintf(b, "func (rr *%s) Data() []Field {\n", rrname)
+			fmt.Fprintf(b, "fields := []Field{}\n")
+			fmt.Fprintf(b, "f := Field{}\n")
+			fmt.Fprintf(b, "_ = f\n")
 
-			// fieldtype is either slice or the actual singular type name.
-			fieldtype := ""
-			if id, ok := field.Type.(*ast.Ident); ok {
-				fieldtype = id.Name
-			}
-			if _, ok := field.Type.(*ast.ArrayType); ok {
-				fieldtype = "slice"
-			}
+			strct := spec.Type.(*ast.StructType)
+			for _, field := range strct.Fields.List {
+				if len(field.Names) == 0 {
+					continue
+				}
 
-			tag := ""
-			if field.Tag != nil {
-				tag = strings.Trim(field.Tag.Value, "`")
-			}
+				fieldname := field.Names[0].String()
+				if fieldname == "Hdr" {
+					continue
+				}
 
-			o := func(s string) { fmt.Fprintf(b, s+"\n") }
+				// fieldtype is either slice or the actual singular type name.
+				fieldtype := ""
+				if id, ok := field.Type.(*ast.Ident); ok {
+					fieldtype = id.Name
+				}
+				if _, ok := field.Type.(*ast.ArrayType); ok {
+					fieldtype = "slice"
+				}
 
-			if fieldtype == "slice" {
-				switch tag {
-				case `dns:"-"`:
+				tag := ""
+				if field.Tag != nil {
+					tag = strings.Trim(field.Tag.Value, "`")
+				}
+
+				o := func(s string) { fmt.Fprintf(b, s+"\n") }
+
+				if fieldtype == "slice" {
+					switch tag {
+					case `dns:"-"`:
+						// ignored
+					case `dns:"cdomain-name"`:
+						fallthrough
+					case `dns:"domain-name"`:
+						o(`f.Tag = "domain-name"`)
+					case `dns:"txt"`:
+						o(`f.Tag = "txt"`)
+					case `dns:"apl"`:
+						o(`f.Tag = "apl"`)
+					case `dns:"pairs"`:
+						o(`f.Tag = "pairs"`)
+					}
+					fmt.Fprintf(b, "fields = append(fields, f)\n")
+					continue
+				}
+
+				switch {
+				case tag == `dns:"-"`:
 					// ignored
-				case `dns:"cdomain-name"`:
+				case tag == `dns:"cdomain-name"`:
 					fallthrough
-				case `dns:"domain-name"`:
+				case tag == `dns:"domain-name"`:
 					o(`f.Tag = "domain-name"`)
-				case `dns:"txt"`:
+				case tag == `dns:"octet"`:
+					o(`f.Tag = "octet"`)
+				case strings.HasPrefix(tag, `dns:"size-base64`):
+					fallthrough
+				case tag == `dns:"base64"`:
+					o(`f.Tag = "base64"`)
+				case strings.HasPrefix(tag, `dns:"size-hex:`): // this has an extra field where the length is stored
+					fallthrough
+				case tag == `dns:"hex"`:
+					o(`f.Tag = "hex"`)
+				case tag == `dns:"any"`:
+					o(`f.Tag = "any"`)
+				case tag == `dns:"a"`:
+					o(`f.Tag = "a"`)
+				case tag == `dns:"aaaa"`:
+					o(`f.Tag = "aaaa"`)
+				case tag == `dns:"txt"`:
 					o(`f.Tag = "txt"`)
-				case `dns:"apl"`:
-					o(`f.Tag = "apl"`)
-				case `dns:"pairs"`:
-					o(`f.Tag = "pairs"`)
+				case tag == `dns:"uint48"`:
+					o(`f.Tag = "uint48"`)
 				}
 				fmt.Fprintf(b, "fields = append(fields, f)\n")
-				continue
 			}
-
-			switch {
-			case tag == `dns:"-"`:
-				// ignored
-			case tag == `dns:"cdomain-name"`:
-				fallthrough
-			case tag == `dns:"domain-name"`:
-				o(`f.Tag = "domain-name"`)
-			case tag == `dns:"octet"`:
-				o(`f.Tag = "octet"`)
-			case strings.HasPrefix(tag, `dns:"size-base64`):
-				fallthrough
-			case tag == `dns:"base64"`:
-				o(`f.Tag = "base64"`)
-			case strings.HasPrefix(tag, `dns:"size-hex:`): // this has an extra field where the length is stored
-				fallthrough
-			case tag == `dns:"hex"`:
-				o(`f.Tag = "hex"`)
-			case tag == `dns:"any"`:
-				o(`f.Tag = "any"`)
-			case tag == `dns:"a"`:
-				o(`f.Tag = "a"`)
-			case tag == `dns:"aaaa"`:
-				o(`f.Tag = "aaaa"`)
-			case tag == `dns:"txt"`:
-				o(`f.Tag = "txt"`)
-			case tag == `dns:"uint48"`:
-				o(`f.Tag = "uint48"`)
-			}
-			fmt.Fprintf(b, "fields = append(fields, f)\n")
+			fmt.Fprint(b, "return fields }\n\n")
 		}
-		fmt.Fprint(b, "return fields }\n\n")
-	}
 
-	generate.Write(b, out)
+		generate.Write(b, out)
+	}
 }

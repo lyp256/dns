@@ -6,7 +6,6 @@ func (rr *NULL) Data() []Field {
 	fields := []Field{}
 	f := Field{}
 	_ = f
-	f = Field{Value: rr.Null}
 	f.Tag = "any"
 	fields = append(fields, f)
 	return fields
@@ -23,7 +22,6 @@ func (rr *CNAME) Data() []Field {
 	fields := []Field{}
 	f := Field{}
 	_ = f
-	f = Field{Value: rr.Target}
 	f.Tag = "domain-name"
 	fields = append(fields, f)
 	return fields
@@ -33,9 +31,7 @@ func (rr *HINFO) Data() []Field {
 	fields := []Field{}
 	f := Field{}
 	_ = f
-	f = Field{Value: rr.Cpu}
 	fields = append(fields, f)
-	f = Field{Value: rr.Os}
 	fields = append(fields, f)
 	return fields
 }
@@ -44,7 +40,6 @@ func (rr *MB) Data() []Field {
 	fields := []Field{}
 	f := Field{}
 	_ = f
-	f = Field{Value: rr.Mb}
 	f.Tag = "domain-name"
 	fields = append(fields, f)
 	return fields
@@ -54,7 +49,6 @@ func (rr *MG) Data() []Field {
 	fields := []Field{}
 	f := Field{}
 	_ = f
-	f = Field{Value: rr.Mg}
 	f.Tag = "domain-name"
 	fields = append(fields, f)
 	return fields
@@ -64,10 +58,8 @@ func (rr *MINFO) Data() []Field {
 	fields := []Field{}
 	f := Field{}
 	_ = f
-	f = Field{Value: rr.Rmail}
 	f.Tag = "domain-name"
 	fields = append(fields, f)
-	f = Field{Value: rr.Email}
 	f.Tag = "domain-name"
 	fields = append(fields, f)
 	return fields
@@ -77,7 +69,6 @@ func (rr *MR) Data() []Field {
 	fields := []Field{}
 	f := Field{}
 	_ = f
-	f = Field{Value: rr.Mr}
 	f.Tag = "domain-name"
 	fields = append(fields, f)
 	return fields
@@ -87,7 +78,6 @@ func (rr *MF) Data() []Field {
 	fields := []Field{}
 	f := Field{}
 	_ = f
-	f = Field{Value: rr.Mf}
 	f.Tag = "domain-name"
 	fields = append(fields, f)
 	return fields
@@ -97,7 +87,6 @@ func (rr *MD) Data() []Field {
 	fields := []Field{}
 	f := Field{}
 	_ = f
-	f = Field{Value: rr.Md}
 	f.Tag = "domain-name"
 	fields = append(fields, f)
 	return fields
@@ -107,9 +96,7 @@ func (rr *MX) Data() []Field {
 	fields := []Field{}
 	f := Field{}
 	_ = f
-	f = Field{Value: rr.Preference}
 	fields = append(fields, f)
-	f = Field{Value: rr.Mx}
 	f.Tag = "domain-name"
 	fields = append(fields, f)
 	return fields
@@ -119,9 +106,7 @@ func (rr *AFSDB) Data() []Field {
 	fields := []Field{}
 	f := Field{}
 	_ = f
-	f = Field{Value: rr.Subtype}
 	fields = append(fields, f)
-	f = Field{Value: rr.Hostname}
 	f.Tag = "domain-name"
 	fields = append(fields, f)
 	return fields
@@ -131,7 +116,6 @@ func (rr *X25) Data() []Field {
 	fields := []Field{}
 	f := Field{}
 	_ = f
-	f = Field{Value: rr.PSDNAddress}
 	fields = append(fields, f)
 	return fields
 }
@@ -140,9 +124,7 @@ func (rr *ISDN) Data() []Field {
 	fields := []Field{}
 	f := Field{}
 	_ = f
-	f = Field{Value: rr.Address}
 	fields = append(fields, f)
-	f = Field{Value: rr.SubAddress}
 	fields = append(fields, f)
 	return fields
 }
@@ -151,9 +133,7 @@ func (rr *RT) Data() []Field {
 	fields := []Field{}
 	f := Field{}
 	_ = f
-	f = Field{Value: rr.Preference}
 	fields = append(fields, f)
-	f = Field{Value: rr.Host}
 	f.Tag = "domain-name"
 	fields = append(fields, f)
 	return fields
@@ -163,7 +143,6 @@ func (rr *NS) Data() []Field {
 	fields := []Field{}
 	f := Field{}
 	_ = f
-	f = Field{Value: rr.Ns}
 	f.Tag = "domain-name"
 	fields = append(fields, f)
 	return fields
@@ -173,7 +152,6 @@ func (rr *PTR) Data() []Field {
 	fields := []Field{}
 	f := Field{}
 	_ = f
-	f = Field{Value: rr.Ptr}
 	f.Tag = "domain-name"
 	fields = append(fields, f)
 	return fields
@@ -183,10 +161,8 @@ func (rr *RP) Data() []Field {
 	fields := []Field{}
 	f := Field{}
 	_ = f
-	f = Field{Value: rr.Mbox}
 	f.Tag = "domain-name"
 	fields = append(fields, f)
-	f = Field{Value: rr.Txt}
 	f.Tag = "domain-name"
 	fields = append(fields, f)
 	return fields
@@ -196,21 +172,14 @@ func (rr *SOA) Data() []Field {
 	fields := []Field{}
 	f := Field{}
 	_ = f
-	f = Field{Value: rr.Ns}
 	f.Tag = "domain-name"
 	fields = append(fields, f)
-	f = Field{Value: rr.Mbox}
 	f.Tag = "domain-name"
 	fields = append(fields, f)
-	f = Field{Value: rr.Serial}
 	fields = append(fields, f)
-	f = Field{Value: rr.Refresh}
 	fields = append(fields, f)
-	f = Field{Value: rr.Retry}
 	fields = append(fields, f)
-	f = Field{Value: rr.Expire}
 	fields = append(fields, f)
-	f = Field{Value: rr.Minttl}
 	fields = append(fields, f)
 	return fields
 }
@@ -219,7 +188,6 @@ func (rr *TXT) Data() []Field {
 	fields := []Field{}
 	f := Field{}
 	_ = f
-	f = Field{Value: rr.Txt}
 	f.Tag = "txt"
 	fields = append(fields, f)
 	return fields
@@ -229,7 +197,6 @@ func (rr *SPF) Data() []Field {
 	fields := []Field{}
 	f := Field{}
 	_ = f
-	f = Field{Value: rr.Txt}
 	f.Tag = "txt"
 	fields = append(fields, f)
 	return fields
@@ -239,7 +206,6 @@ func (rr *AVC) Data() []Field {
 	fields := []Field{}
 	f := Field{}
 	_ = f
-	f = Field{Value: rr.Txt}
 	f.Tag = "txt"
 	fields = append(fields, f)
 	return fields
@@ -249,13 +215,9 @@ func (rr *SRV) Data() []Field {
 	fields := []Field{}
 	f := Field{}
 	_ = f
-	f = Field{Value: rr.Priority}
 	fields = append(fields, f)
-	f = Field{Value: rr.Weight}
 	fields = append(fields, f)
-	f = Field{Value: rr.Port}
 	fields = append(fields, f)
-	f = Field{Value: rr.Target}
 	f.Tag = "domain-name"
 	fields = append(fields, f)
 	return fields
@@ -265,17 +227,11 @@ func (rr *NAPTR) Data() []Field {
 	fields := []Field{}
 	f := Field{}
 	_ = f
-	f = Field{Value: rr.Order}
 	fields = append(fields, f)
-	f = Field{Value: rr.Preference}
 	fields = append(fields, f)
-	f = Field{Value: rr.Flags}
 	fields = append(fields, f)
-	f = Field{Value: rr.Service}
 	fields = append(fields, f)
-	f = Field{Value: rr.Regexp}
 	fields = append(fields, f)
-	f = Field{Value: rr.Replacement}
 	f.Tag = "domain-name"
 	fields = append(fields, f)
 	return fields
@@ -285,13 +241,9 @@ func (rr *CERT) Data() []Field {
 	fields := []Field{}
 	f := Field{}
 	_ = f
-	f = Field{Value: rr.Type}
 	fields = append(fields, f)
-	f = Field{Value: rr.KeyTag}
 	fields = append(fields, f)
-	f = Field{Value: rr.Algorithm}
 	fields = append(fields, f)
-	f = Field{Value: rr.Certificate}
 	f.Tag = "base64"
 	fields = append(fields, f)
 	return fields
@@ -301,7 +253,6 @@ func (rr *DNAME) Data() []Field {
 	fields := []Field{}
 	f := Field{}
 	_ = f
-	f = Field{Value: rr.Target}
 	f.Tag = "domain-name"
 	fields = append(fields, f)
 	return fields
@@ -311,7 +262,6 @@ func (rr *A) Data() []Field {
 	fields := []Field{}
 	f := Field{}
 	_ = f
-	f = Field{Value: rr.A}
 	f.Tag = "a"
 	fields = append(fields, f)
 	return fields
@@ -321,7 +271,6 @@ func (rr *AAAA) Data() []Field {
 	fields := []Field{}
 	f := Field{}
 	_ = f
-	f = Field{Value: rr.AAAA}
 	f.Tag = "aaaa"
 	fields = append(fields, f)
 	return fields
@@ -331,12 +280,9 @@ func (rr *PX) Data() []Field {
 	fields := []Field{}
 	f := Field{}
 	_ = f
-	f = Field{Value: rr.Preference}
 	fields = append(fields, f)
-	f = Field{Value: rr.Map822}
 	f.Tag = "domain-name"
 	fields = append(fields, f)
-	f = Field{Value: rr.Mapx400}
 	f.Tag = "domain-name"
 	fields = append(fields, f)
 	return fields
@@ -346,11 +292,8 @@ func (rr *GPOS) Data() []Field {
 	fields := []Field{}
 	f := Field{}
 	_ = f
-	f = Field{Value: rr.Longitude}
 	fields = append(fields, f)
-	f = Field{Value: rr.Latitude}
 	fields = append(fields, f)
-	f = Field{Value: rr.Altitude}
 	fields = append(fields, f)
 	return fields
 }
@@ -359,19 +302,12 @@ func (rr *LOC) Data() []Field {
 	fields := []Field{}
 	f := Field{}
 	_ = f
-	f = Field{Value: rr.Version}
 	fields = append(fields, f)
-	f = Field{Value: rr.Size}
 	fields = append(fields, f)
-	f = Field{Value: rr.HorizPre}
 	fields = append(fields, f)
-	f = Field{Value: rr.VertPre}
 	fields = append(fields, f)
-	f = Field{Value: rr.Latitude}
 	fields = append(fields, f)
-	f = Field{Value: rr.Longitude}
 	fields = append(fields, f)
-	f = Field{Value: rr.Altitude}
 	fields = append(fields, f)
 	return fields
 }
@@ -387,24 +323,15 @@ func (rr *RRSIG) Data() []Field {
 	fields := []Field{}
 	f := Field{}
 	_ = f
-	f = Field{Value: rr.TypeCovered}
 	fields = append(fields, f)
-	f = Field{Value: rr.Algorithm}
 	fields = append(fields, f)
-	f = Field{Value: rr.Labels}
 	fields = append(fields, f)
-	f = Field{Value: rr.OrigTTL}
 	fields = append(fields, f)
-	f = Field{Value: rr.Expiration}
 	fields = append(fields, f)
-	f = Field{Value: rr.Inception}
 	fields = append(fields, f)
-	f = Field{Value: rr.KeyTag}
 	fields = append(fields, f)
-	f = Field{Value: rr.SignerName}
 	f.Tag = "domain-name"
 	fields = append(fields, f)
-	f = Field{Value: rr.Signature}
 	f.Tag = "base64"
 	fields = append(fields, f)
 	return fields
@@ -421,10 +348,8 @@ func (rr *NSEC) Data() []Field {
 	fields := []Field{}
 	f := Field{}
 	_ = f
-	f = Field{Value: rr.NextDomain}
 	f.Tag = "domain-name"
 	fields = append(fields, f)
-	f = Field{Value: rr.TypeBitMap}
 	fields = append(fields, f)
 	return fields
 }
@@ -447,13 +372,9 @@ func (rr *DS) Data() []Field {
 	fields := []Field{}
 	f := Field{}
 	_ = f
-	f = Field{Value: rr.KeyTag}
 	fields = append(fields, f)
-	f = Field{Value: rr.Algorithm}
 	fields = append(fields, f)
-	f = Field{Value: rr.DigestType}
 	fields = append(fields, f)
-	f = Field{Value: rr.Digest}
 	f.Tag = "hex"
 	fields = append(fields, f)
 	return fields
@@ -463,9 +384,7 @@ func (rr *KX) Data() []Field {
 	fields := []Field{}
 	f := Field{}
 	_ = f
-	f = Field{Value: rr.Preference}
 	fields = append(fields, f)
-	f = Field{Value: rr.Exchanger}
 	f.Tag = "domain-name"
 	fields = append(fields, f)
 	return fields
@@ -475,13 +394,9 @@ func (rr *TA) Data() []Field {
 	fields := []Field{}
 	f := Field{}
 	_ = f
-	f = Field{Value: rr.KeyTag}
 	fields = append(fields, f)
-	f = Field{Value: rr.Algorithm}
 	fields = append(fields, f)
-	f = Field{Value: rr.DigestType}
 	fields = append(fields, f)
-	f = Field{Value: rr.Digest}
 	f.Tag = "hex"
 	fields = append(fields, f)
 	return fields
@@ -491,10 +406,8 @@ func (rr *TALINK) Data() []Field {
 	fields := []Field{}
 	f := Field{}
 	_ = f
-	f = Field{Value: rr.PreviousName}
 	f.Tag = "domain-name"
 	fields = append(fields, f)
-	f = Field{Value: rr.NextName}
 	f.Tag = "domain-name"
 	fields = append(fields, f)
 	return fields
@@ -504,11 +417,8 @@ func (rr *SSHFP) Data() []Field {
 	fields := []Field{}
 	f := Field{}
 	_ = f
-	f = Field{Value: rr.Algorithm}
 	fields = append(fields, f)
-	f = Field{Value: rr.Type}
 	fields = append(fields, f)
-	f = Field{Value: rr.FingerPrint}
 	f.Tag = "hex"
 	fields = append(fields, f)
 	return fields
@@ -532,13 +442,9 @@ func (rr *DNSKEY) Data() []Field {
 	fields := []Field{}
 	f := Field{}
 	_ = f
-	f = Field{Value: rr.Flags}
 	fields = append(fields, f)
-	f = Field{Value: rr.Protocol}
 	fields = append(fields, f)
-	f = Field{Value: rr.Algorithm}
 	fields = append(fields, f)
-	f = Field{Value: rr.PublicKey}
 	f.Tag = "base64"
 	fields = append(fields, f)
 	return fields
@@ -548,17 +454,11 @@ func (rr *IPSECKEY) Data() []Field {
 	fields := []Field{}
 	f := Field{}
 	_ = f
-	f = Field{Value: rr.Precedence}
 	fields = append(fields, f)
-	f = Field{Value: rr.GatewayType}
 	fields = append(fields, f)
-	f = Field{Value: rr.Algorithm}
 	fields = append(fields, f)
-	f = Field{Value: rr.GatewayAddr}
 	fields = append(fields, f)
-	f = Field{Value: rr.GatewayHost}
 	fields = append(fields, f)
-	f = Field{Value: rr.PublicKey}
 	f.Tag = "base64"
 	fields = append(fields, f)
 	return fields
@@ -568,13 +468,9 @@ func (rr *AMTRELAY) Data() []Field {
 	fields := []Field{}
 	f := Field{}
 	_ = f
-	f = Field{Value: rr.Precedence}
 	fields = append(fields, f)
-	f = Field{Value: rr.GatewayType}
 	fields = append(fields, f)
-	f = Field{Value: rr.GatewayAddr}
 	fields = append(fields, f)
-	f = Field{Value: rr.GatewayHost}
 	fields = append(fields, f)
 	return fields
 }
@@ -583,13 +479,9 @@ func (rr *RKEY) Data() []Field {
 	fields := []Field{}
 	f := Field{}
 	_ = f
-	f = Field{Value: rr.Flags}
 	fields = append(fields, f)
-	f = Field{Value: rr.Protocol}
 	fields = append(fields, f)
-	f = Field{Value: rr.Algorithm}
 	fields = append(fields, f)
-	f = Field{Value: rr.PublicKey}
 	f.Tag = "base64"
 	fields = append(fields, f)
 	return fields
@@ -599,7 +491,6 @@ func (rr *NSAPPTR) Data() []Field {
 	fields := []Field{}
 	f := Field{}
 	_ = f
-	f = Field{Value: rr.Ptr}
 	f.Tag = "domain-name"
 	fields = append(fields, f)
 	return fields
@@ -609,22 +500,14 @@ func (rr *NSEC3) Data() []Field {
 	fields := []Field{}
 	f := Field{}
 	_ = f
-	f = Field{Value: rr.Hash}
 	fields = append(fields, f)
-	f = Field{Value: rr.Flags}
 	fields = append(fields, f)
-	f = Field{Value: rr.Iterations}
 	fields = append(fields, f)
-	f = Field{Value: rr.SaltLength}
 	fields = append(fields, f)
-	f = Field{Value: rr.Salt}
 	f.Tag = "hex"
 	fields = append(fields, f)
-	f = Field{Value: rr.HashLength}
 	fields = append(fields, f)
-	f = Field{Value: rr.NextDomain}
 	fields = append(fields, f)
-	f = Field{Value: rr.TypeBitMap}
 	fields = append(fields, f)
 	return fields
 }
@@ -633,15 +516,10 @@ func (rr *NSEC3PARAM) Data() []Field {
 	fields := []Field{}
 	f := Field{}
 	_ = f
-	f = Field{Value: rr.Hash}
 	fields = append(fields, f)
-	f = Field{Value: rr.Flags}
 	fields = append(fields, f)
-	f = Field{Value: rr.Iterations}
 	fields = append(fields, f)
-	f = Field{Value: rr.SaltLength}
 	fields = append(fields, f)
-	f = Field{Value: rr.Salt}
 	f.Tag = "hex"
 	fields = append(fields, f)
 	return fields
@@ -651,25 +529,16 @@ func (rr *TKEY) Data() []Field {
 	fields := []Field{}
 	f := Field{}
 	_ = f
-	f = Field{Value: rr.Algorithm}
 	f.Tag = "domain-name"
 	fields = append(fields, f)
-	f = Field{Value: rr.Inception}
 	fields = append(fields, f)
-	f = Field{Value: rr.Expiration}
 	fields = append(fields, f)
-	f = Field{Value: rr.Mode}
 	fields = append(fields, f)
-	f = Field{Value: rr.Error}
 	fields = append(fields, f)
-	f = Field{Value: rr.KeySize}
 	fields = append(fields, f)
-	f = Field{Value: rr.Key}
 	f.Tag = "hex"
 	fields = append(fields, f)
-	f = Field{Value: rr.OtherLen}
 	fields = append(fields, f)
-	f = Field{Value: rr.OtherData}
 	f.Tag = "hex"
 	fields = append(fields, f)
 	return fields
@@ -679,7 +548,6 @@ func (rr *RFC3597) Data() []Field {
 	fields := []Field{}
 	f := Field{}
 	_ = f
-	f = Field{Value: rr.Rdata}
 	f.Tag = "hex"
 	fields = append(fields, f)
 	return fields
@@ -689,11 +557,8 @@ func (rr *URI) Data() []Field {
 	fields := []Field{}
 	f := Field{}
 	_ = f
-	f = Field{Value: rr.Priority}
 	fields = append(fields, f)
-	f = Field{Value: rr.Weight}
 	fields = append(fields, f)
-	f = Field{Value: rr.Target}
 	f.Tag = "octet"
 	fields = append(fields, f)
 	return fields
@@ -703,7 +568,6 @@ func (rr *DHCID) Data() []Field {
 	fields := []Field{}
 	f := Field{}
 	_ = f
-	f = Field{Value: rr.Digest}
 	f.Tag = "base64"
 	fields = append(fields, f)
 	return fields
@@ -713,13 +577,9 @@ func (rr *TLSA) Data() []Field {
 	fields := []Field{}
 	f := Field{}
 	_ = f
-	f = Field{Value: rr.Usage}
 	fields = append(fields, f)
-	f = Field{Value: rr.Selector}
 	fields = append(fields, f)
-	f = Field{Value: rr.MatchingType}
 	fields = append(fields, f)
-	f = Field{Value: rr.Certificate}
 	f.Tag = "hex"
 	fields = append(fields, f)
 	return fields
@@ -729,13 +589,9 @@ func (rr *SMIMEA) Data() []Field {
 	fields := []Field{}
 	f := Field{}
 	_ = f
-	f = Field{Value: rr.Usage}
 	fields = append(fields, f)
-	f = Field{Value: rr.Selector}
 	fields = append(fields, f)
-	f = Field{Value: rr.MatchingType}
 	fields = append(fields, f)
-	f = Field{Value: rr.Certificate}
 	f.Tag = "hex"
 	fields = append(fields, f)
 	return fields
@@ -745,19 +601,13 @@ func (rr *HIP) Data() []Field {
 	fields := []Field{}
 	f := Field{}
 	_ = f
-	f = Field{Value: rr.HitLength}
 	fields = append(fields, f)
-	f = Field{Value: rr.PublicKeyAlgorithm}
 	fields = append(fields, f)
-	f = Field{Value: rr.PublicKeyLength}
 	fields = append(fields, f)
-	f = Field{Value: rr.Hit}
 	f.Tag = "hex"
 	fields = append(fields, f)
-	f = Field{Value: rr.PublicKey}
 	f.Tag = "base64"
 	fields = append(fields, f)
-	f = Field{Value: rr.RendezvousServers}
 	f.Tag = "domain-name"
 	fields = append(fields, f)
 	return fields
@@ -767,7 +617,6 @@ func (rr *NINFO) Data() []Field {
 	fields := []Field{}
 	f := Field{}
 	_ = f
-	f = Field{Value: rr.ZSData}
 	f.Tag = "txt"
 	fields = append(fields, f)
 	return fields
@@ -777,9 +626,7 @@ func (rr *NID) Data() []Field {
 	fields := []Field{}
 	f := Field{}
 	_ = f
-	f = Field{Value: rr.Preference}
 	fields = append(fields, f)
-	f = Field{Value: rr.NodeID}
 	fields = append(fields, f)
 	return fields
 }
@@ -788,9 +635,7 @@ func (rr *L32) Data() []Field {
 	fields := []Field{}
 	f := Field{}
 	_ = f
-	f = Field{Value: rr.Preference}
 	fields = append(fields, f)
-	f = Field{Value: rr.Locator32}
 	f.Tag = "a"
 	fields = append(fields, f)
 	return fields
@@ -800,9 +645,7 @@ func (rr *L64) Data() []Field {
 	fields := []Field{}
 	f := Field{}
 	_ = f
-	f = Field{Value: rr.Preference}
 	fields = append(fields, f)
-	f = Field{Value: rr.Locator64}
 	fields = append(fields, f)
 	return fields
 }
@@ -811,9 +654,7 @@ func (rr *LP) Data() []Field {
 	fields := []Field{}
 	f := Field{}
 	_ = f
-	f = Field{Value: rr.Preference}
 	fields = append(fields, f)
-	f = Field{Value: rr.Fqdn}
 	f.Tag = "domain-name"
 	fields = append(fields, f)
 	return fields
@@ -823,7 +664,6 @@ func (rr *EUI48) Data() []Field {
 	fields := []Field{}
 	f := Field{}
 	_ = f
-	f = Field{Value: rr.Address}
 	f.Tag = "uint48"
 	fields = append(fields, f)
 	return fields
@@ -833,7 +673,6 @@ func (rr *EUI64) Data() []Field {
 	fields := []Field{}
 	f := Field{}
 	_ = f
-	f = Field{Value: rr.Address}
 	fields = append(fields, f)
 	return fields
 }
@@ -842,11 +681,8 @@ func (rr *CAA) Data() []Field {
 	fields := []Field{}
 	f := Field{}
 	_ = f
-	f = Field{Value: rr.Flag}
 	fields = append(fields, f)
-	f = Field{Value: rr.Tag}
 	fields = append(fields, f)
-	f = Field{Value: rr.Value}
 	f.Tag = "octet"
 	fields = append(fields, f)
 	return fields
@@ -856,7 +692,6 @@ func (rr *UID) Data() []Field {
 	fields := []Field{}
 	f := Field{}
 	_ = f
-	f = Field{Value: rr.Uid}
 	fields = append(fields, f)
 	return fields
 }
@@ -865,7 +700,6 @@ func (rr *GID) Data() []Field {
 	fields := []Field{}
 	f := Field{}
 	_ = f
-	f = Field{Value: rr.Gid}
 	fields = append(fields, f)
 	return fields
 }
@@ -874,7 +708,6 @@ func (rr *UINFO) Data() []Field {
 	fields := []Field{}
 	f := Field{}
 	_ = f
-	f = Field{Value: rr.Uinfo}
 	fields = append(fields, f)
 	return fields
 }
@@ -883,7 +716,6 @@ func (rr *EID) Data() []Field {
 	fields := []Field{}
 	f := Field{}
 	_ = f
-	f = Field{Value: rr.Endpoint}
 	f.Tag = "hex"
 	fields = append(fields, f)
 	return fields
@@ -893,7 +725,6 @@ func (rr *NIMLOC) Data() []Field {
 	fields := []Field{}
 	f := Field{}
 	_ = f
-	f = Field{Value: rr.Locator}
 	f.Tag = "hex"
 	fields = append(fields, f)
 	return fields
@@ -903,7 +734,6 @@ func (rr *OPENPGPKEY) Data() []Field {
 	fields := []Field{}
 	f := Field{}
 	_ = f
-	f = Field{Value: rr.PublicKey}
 	f.Tag = "base64"
 	fields = append(fields, f)
 	return fields
@@ -913,11 +743,8 @@ func (rr *CSYNC) Data() []Field {
 	fields := []Field{}
 	f := Field{}
 	_ = f
-	f = Field{Value: rr.Serial}
 	fields = append(fields, f)
-	f = Field{Value: rr.Flags}
 	fields = append(fields, f)
-	f = Field{Value: rr.TypeBitMap}
 	fields = append(fields, f)
 	return fields
 }
@@ -926,13 +753,9 @@ func (rr *ZONEMD) Data() []Field {
 	fields := []Field{}
 	f := Field{}
 	_ = f
-	f = Field{Value: rr.Serial}
 	fields = append(fields, f)
-	f = Field{Value: rr.Scheme}
 	fields = append(fields, f)
-	f = Field{Value: rr.Hash}
 	fields = append(fields, f)
-	f = Field{Value: rr.Digest}
 	f.Tag = "hex"
 	fields = append(fields, f)
 	return fields
@@ -942,7 +765,6 @@ func (rr *RESINFO) Data() []Field {
 	fields := []Field{}
 	f := Field{}
 	_ = f
-	f = Field{Value: rr.Txt}
 	f.Tag = "txt"
 	fields = append(fields, f)
 	return fields
@@ -952,7 +774,6 @@ func (rr *APL) Data() []Field {
 	fields := []Field{}
 	f := Field{}
 	_ = f
-	f = Field{Value: rr.Prefixes}
 	f.Tag = "apl"
 	fields = append(fields, f)
 	return fields
@@ -983,26 +804,17 @@ func (rr *TSIG) Data() []Field {
 	fields := []Field{}
 	f := Field{}
 	_ = f
-	f = Field{Value: rr.Algorithm}
 	f.Tag = "domain-name"
 	fields = append(fields, f)
-	f = Field{Value: rr.TimeSigned}
 	f.Tag = "uint48"
 	fields = append(fields, f)
-	f = Field{Value: rr.Fudge}
 	fields = append(fields, f)
-	f = Field{Value: rr.MACSize}
 	fields = append(fields, f)
-	f = Field{Value: rr.MAC}
 	f.Tag = "hex"
 	fields = append(fields, f)
-	f = Field{Value: rr.OrigID}
 	fields = append(fields, f)
-	f = Field{Value: rr.Error}
 	fields = append(fields, f)
-	f = Field{Value: rr.OtherLen}
 	fields = append(fields, f)
-	f = Field{Value: rr.OtherData}
 	f.Tag = "hex"
 	fields = append(fields, f)
 	return fields
