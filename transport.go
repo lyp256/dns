@@ -32,8 +32,8 @@ type Transport struct {
 	// SIG0Signer
 }
 
-// DefaultTransport is the default transport in client, when none is set. Note changing this value how global
-// effects to future [Client]s and [Transfer]s. The TSIGSigner and TSIGVerifier are both set to [TSIGHMAC].
+// DefaultTransport is the default transport in client, when none is set. Note changing this value has global
+// effects to future [Client]s and [Transfer]s.
 var DefaultTransport = Transport{
 	Dialer: &net.Dialer{
 		Timeout:   5 * time.Second,

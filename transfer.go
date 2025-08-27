@@ -21,10 +21,12 @@ type Envelope struct {
 //
 // If m's buffer is empty Transfer will call m.Pack(). If the client's transport is nil DefaultTransport will be used.
 func (c *Client) TransferIn(ctx context.Context, m *Msg, network, address string) (<-chan *Envelope, error) {
-	if c.Transport == nil {
-		c.Transport = NewDefaultTransport()
+	transport := c.Transport
+	if transport == nil {
+		transport = NewDefaultTransport()
 	}
-	conn, err := c.Transport.dial(ctx, network, address)
+
+	conn, err := transport.dial(ctx, network, address)
 	if err != nil {
 		return nil, err
 	}

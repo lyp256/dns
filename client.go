@@ -50,11 +50,12 @@ func Exchange(ctx context.Context, m *Msg, network, address string) (r *Msg, err
 //
 // It returns an error (ErrID) if the message returned does not have the same ID as the message sent.
 func (c *Client) Exchange(ctx context.Context, m *Msg, network, address string) (r *Msg, rtt time.Duration, err error) {
-	if c.Transport == nil {
-		c.Transport = NewDefaultTransport()
+	transport := c.Transport
+	if transport == nil {
+		transport = NewDefaultTransport()
 	}
 
-	conn, err := c.Transport.dial(ctx, network, address)
+	conn, err := transport.dial(ctx, network, address)
 	if err != nil {
 		return nil, 0, err
 	}
