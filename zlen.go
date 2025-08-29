@@ -587,8 +587,6 @@ func (rr *HTTPS) Len() int {
 
 func (rr *DELEG) Len() int {
 	l := rr.Hdr.Len()
-	l += 2 // Priority
-	l += len(rr.Target) + 1
 	for _, x := range rr.Value {
 		l += x.Len()
 	}

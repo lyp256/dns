@@ -1366,20 +1366,6 @@ func (rr *HTTPS) compare(b RR) (x int) {
 }
 
 func (rr *DELEG) compare(b RR) (x int) {
-	x = int(rr.Priority) - int(b.(*DELEG).Priority)
-	if x != 0 {
-		if x < 0 {
-			return -1
-		}
-		return 1
-	}
-	x = CompareName(rr.Target, b.(*DELEG).Target)
-	if x != 0 {
-		if x < 0 {
-			return -1
-		}
-		return 1
-	}
 	return 0
 }
 

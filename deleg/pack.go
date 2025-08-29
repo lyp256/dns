@@ -1,0 +1,226 @@
+package deleg
+
+import (
+	"errors"
+	"fmt"
+	"strconv"
+	"strings"
+
+	"codeberg.org/miekg/dns/internal/ddd"
+	"codeberg.org/miekg/dns/internal/pack"
+	"codeberg.org/miekg/dns/internal/unpack"
+	"golang.org/x/crypto/cryptobyte"
+)
+
+// should all be generated...
+
+// Pack converts a pair to wire-format. Only exported to make it available to the dns packer.
+func Pack(p Pair, msg []byte, off int) (int, error) {
+	switch x := p.(type) {
+	case *SERVERIP4:
+		return x.pack(msg, off)
+	case *SERVERIP6:
+		return x.pack(msg, off)
+	case *SERVERNAME:
+		return x.pack(msg, off)
+	case *INCLUDENAME:
+		return x.pack(msg, off)
+	}
+	return 0, fmt.Errorf("dns: no deleg pack defined")
+}
+
+// Unpack converts wire-format to a pair. Only exported to make it available to the dns unpacker.
+func Unpack(p Pair, data *cryptobyte.String) error {
+	switch x := p.(type) {
+	case *SERVERIP4:
+		return x.unpack(data)
+	case *SERVERIP6:
+		return x.unpack(data)
+	case *SERVERNAME:
+		return x.unpack(data)
+	case *INCLUDENAME:
+		return x.unpack(data)
+	}
+	return fmt.Errorf("dns: no deleg unpack defined")
+}
+
+func (s *IPV4HINT) pack(msg []byte, off int) (int, error) {
+	off, err := packTLV(s, msg, off)
+	if err != nil {
+		return off, err
+	}
+	for _, ip := range s.Hint {
+		off, err = pack.A(ip, msg, off)
+		if err != nil {
+			return off, err
+		}
+	}
+	return off, nil
+}
+
+func (s *IPV4HINT) unpack(sc *cryptobyte.String) error {
+	for !sc.Empty() {
+		ip, err := unpack.A(sc)
+		if err != nil {
+			return errors.New("dns: svcbipv4hint: ipv4 address byte array length is not a multiple of 4")
+		}
+		s.Hint = append(s.Hint, ip)
+	}
+	return nil
+}
+
+func (s *ECHCONFIG) pack(msg []byte, off int) (int, error) {
+	off, err := packTLV(s, msg, off)
+	if err != nil {
+		return off, err
+	}
+	if len(s.ECH) > len(msg) {
+		return off, errors.New("dns: svcbechconfig: overflow packing")
+	}
+	n := copy(msg[off:], s.ECH)
+	return off + n, nil
+}
+
+func (s *ECHCONFIG) unpack(sc *cryptobyte.String) error {
+	s.ECH = make([]byte, len([]byte(*sc)))
+	if !sc.CopyBytes(s.ECH) {
+		return errors.New("dns: svcbechconfig overflow unpacking")
+	}
+	return nil
+}
+
+func (s *IPV6HINT) pack(msg []byte, off int) (int, error) {
+	off, err := packTLV(s, msg, off)
+	if err != nil {
+		return off, err
+	}
+	for _, ip := range s.Hint {
+		off, err = pack.AAAA(ip, msg, off)
+		if err != nil {
+			return off, err
+		}
+	}
+	return off, nil
+}
+
+func (s *IPV6HINT) unpack(sc *cryptobyte.String) error {
+	for !sc.Empty() {
+		ip, err := unpack.AAAA(sc)
+		if err != nil {
+			return errors.New("dns: svcbipv6hint: expected ipv6, got ipv4")
+		}
+		s.Hint = append(s.Hint, ip)
+	}
+	return nil
+}
+
+func (s *DOHPATH) pack(msg []byte, off int) (int, error) {
+	off, err := packTLV(s, msg, off)
+	if err != nil {
+		return off, err
+	}
+	return pack.StringAny(s.Template, msg, off)
+}
+
+func (s *DOHPATH) unpack(sc *cryptobyte.String) (err error) {
+	s.Template, err = unpack.StringAny(sc, len(*sc))
+	return err
+}
+
+func (s *OHTTP) pack(msg []byte, off int) (int, error) {
+	off, err := packTLV(s, msg, off)
+	return off, err
+}
+
+func (*OHTTP) unpack(sc *cryptobyte.String) error {
+	if !sc.Empty() {
+		return errors.New("dns: svcbotthp: svcbotthp must have no value")
+	}
+	return nil
+}
+
+func (s *LOCAL) pack(msg []byte, off int) (int, error) {
+	off, err := pack.Uint16(s.KeyCode, msg, off)
+	if err != nil {
+		return len(msg), fmt.Errorf("dns: svcblocal: overflow packing keycode")
+	}
+	off, err = pack.Uint16(uint16(len(s.Data)), msg, off)
+	if err != nil {
+		return len(msg), fmt.Errorf("dns: svcblocal: overflow packing length")
+	}
+	n := copy(msg[off:], s.Data)
+	return off + n, nil
+}
+
+func (s *LOCAL) unpack(sc *cryptobyte.String) error {
+	// keys also, custom TLV
+	s.Data = make([]byte, len(*sc))
+	if !sc.CopyBytes(s.Data) {
+		return errors.New("dns: svcblocal overflow unpacking")
+	}
+	return nil
+}
+
+func packTLV(p Pair, msg []byte, off int) (off1 int, err error) {
+	key := PairToKey(p)
+	length := uint16(p.Len()) - tlv // now here we do the rdata length, not the 4 octets we encoding here
+	off, err = pack.Uint16(key, msg, off)
+	if err != nil {
+		return len(msg), fmt.Errorf("dns: overflow packing SVCB")
+	}
+	off, err = pack.Uint16(length, msg, off)
+	if err != nil {
+		return len(msg), fmt.Errorf("dns: overflow packing SVCB")
+	}
+	return off, err
+}
+
+// pairToString converts the value of an SVCB parameter into a DNS presentation-format string.
+func pairToString(s []byte) string {
+	var str strings.Builder
+	str.Grow(4 * len(s))
+	for _, e := range s {
+		if ' ' <= e && e <= '~' {
+			switch e {
+			case '"', ';', ' ', '\\':
+				str.WriteByte('\\')
+				str.WriteByte(e)
+			default:
+				str.WriteByte(e)
+			}
+		} else {
+			str.WriteString(ddd.Escape(e))
+		}
+	}
+	return str.String()
+}
+
+// stringToPair parses a DNS presentation-format string into an SVCB parameter value.
+func stringToPair(b string) ([]byte, error) {
+	data := make([]byte, 0, len(b))
+	for i := 0; i < len(b); {
+		if b[i] != '\\' {
+			data = append(data, b[i])
+			i++
+			continue
+		}
+		if i+1 == len(b) {
+			return nil, errors.New("dns: escape unterminated")
+		}
+		if ddd.IsDigit(b[i+1]) {
+			if i+3 < len(b) && ddd.IsDigit(b[i+2]) && ddd.IsDigit(b[i+3]) {
+				a, err := strconv.ParseUint(b[i+1:i+4], 10, 8)
+				if err == nil {
+					i += 4
+					data = append(data, byte(a))
+					continue
+				}
+			}
+			return nil, errors.New("dns: bad escaped octet")
+		} else {
+			data = append(data, b[i+1])
+			i += 2
+		}
+	}
+	return data, nil
+}
