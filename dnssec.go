@@ -104,6 +104,7 @@ var HashToString = map[uint8]string{
 // DNSKEY flag values.
 const (
 	SEP    = 1
+	ADT    = 1 << 6
 	REVOKE = 1 << 7
 	ZONE   = 1 << 8
 )

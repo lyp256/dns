@@ -108,6 +108,8 @@ const (
 
 	TypeTA       uint16 = 32768
 	TypeDLV      uint16 = 32769
+	TypeDELEG    uint16 = 65432
+	TypeDELEGI   uint16 = 65433
 	TypeReserved uint16 = 65535
 
 	// valid question classes only.
@@ -1597,11 +1599,38 @@ type HTTPS struct {
 	SVCB
 }
 
-func (rr *HTTPS) String() string {
-	return rr.SVCB.String()
+func (rr *HTTPS) String() string { return rr.SVCB.String() }
+
+// DELEG RR. See https://datatracker.ietf.org/doc/draft-ietf-deleg/
+type DELEG struct {
+	Hdr   Header
+	Value []svcb.Pair `dns:"pairs"`
 }
 
+func (rr *DELEG) String() string {
+	sb := sprintHeader(rr)
+	for _, p := range rr.Value {
+		sb.WriteByte(' ')
+		k := svcb.PairToKey(p)
+		sb.WriteString(svcb.KeyToString(k))
+		sb.WriteByte('=')
+		sb.WriteByte('"')
+		sb.WriteString(p.String())
+		sb.WriteByte('"')
+	}
+	return sb.String()
+}
+
+// DELEGI RR. See https://datatracker.ietf.org/doc/draft-ietf-deleg/. Identical to DELEG.
+type DELEGI struct {
+	DELEG
+}
+
+func (rr *DELEGI) String() string { return rr.DELEG.String() }
+
+//
 // Meta RRs
+//
 
 // ANY is a wildcard record. See RFC 1035, Section 3.2.3. ANY is named "*" there.
 type ANY struct {
