@@ -32,6 +32,7 @@ const (
 	zQuote
 	zNewline
 	zRrtpe
+	zRcode
 	zOwner
 	zClass
 	zDirOrigin   // $ORIGIN
@@ -320,14 +321,14 @@ func (zp *ZoneParser) Next() (RR, bool) {
 
 	// 6 possible beginnings of a line (_ is a space):
 	//
-	//   0. zRrtype                              -> all omitted until the rrtype
-	//   1. zOwner _ zRrtype                     -> class/ttl omitted
-	//   2. zOwner _ zString _ zRrtype           -> class omitted
-	//   3. zOwner _ zString _ zClass  _ zRrtype -> ttl/class
-	//   4. zOwner _ zClass  _ zRrtype           -> ttl omitted
-	//   5. zOwner _ zClass  _ zString _ zRrtype -> class/ttl (reversed)
+	//   0. zRrtpe                              -> all omitted until the rrtype
+	//   1. zOwner _ zRrtpe                     -> class/ttl omitted
+	//   2. zOwner _ zString _ zRrtpe           -> class omitted
+	//   3. zOwner _ zString _ zClass  _ zRrtpe -> ttl/class
+	//   4. zOwner _ zClass  _ zRrtpe           -> ttl omitted
+	//   5. zOwner _ zClass  _ zString _ zRrtpe -> class/ttl (reversed)
 	//
-	// After detecting these, we know the zRrtype so we can jump to functions
+	// After detecting these, we know the zRrtpe so we can jump to functions
 	// handling the rdata for each of these types.
 
 	st := zExpectOwnerDir // initial state
@@ -549,6 +550,10 @@ func (zp *ZoneParser) Next() (RR, bool) {
 				h.t = l.torc
 
 				st = zExpectRdata
+			case zRcode:
+
+				h.t = l.torc
+				st = zExpectRdata
 			case zClass:
 				h.Class = l.torc
 
@@ -609,7 +614,7 @@ func (zp *ZoneParser) Next() (RR, bool) {
 				}
 
 				st = zExpectRrtypeBl
-			case zRrtpe:
+			case zRrtpe, zRcode:
 				h.t = l.torc
 
 				st = zExpectRdata
@@ -635,6 +640,7 @@ func (zp *ZoneParser) Next() (RR, bool) {
 				rr             RR
 				parseAsRFC3597 bool
 			)
+			fmt.Printf("%+v %+v\n", l, h)
 			if newFn, ok := TypeToRR[h.t]; ok {
 				rr = newFn()
 				*rr.Header() = *h
@@ -889,6 +895,11 @@ func (zl *zlexer) Next() (lex, bool) {
 						l.torc = t
 
 						zl.rrtype = true
+					} else if t, ok = StringToCode[tokenUpper]; ok {
+						l.value = zRcode
+						l.torc = t
+
+						zl.rrtype = true
 					} else if strings.HasPrefix(tokenUpper, "TYPE") {
 						t, ok := typeToInt(l.token)
 						if !ok {
@@ -1026,6 +1037,12 @@ func (zl *zlexer) Next() (lex, bool) {
 							zl.rrtype = true
 
 							l.value = zRrtpe
+							l.torc = t
+						}
+						if t, ok := StringToCode[tokenUpper]; ok {
+							zl.rrtype = true
+
+							l.value = zRcode
 							l.torc = t
 						}
 					}
