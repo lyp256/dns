@@ -901,6 +901,12 @@ func (zl *zlexer) Next() (lex, bool) {
 						l.torc = t
 
 						zl.rrtype = true
+					} else if t, ok := StringToCode[tokenUpper]; ok {
+						l.value = zRrtpe
+						println("HER", t)
+						l.torc = t
+
+						zl.rrtype = true
 					}
 
 					if t, ok := StringToClass[tokenUpper]; ok {
@@ -1023,6 +1029,12 @@ func (zl *zlexer) Next() (lex, bool) {
 					if !zl.rrtype {
 						tokenUpper := strings.ToUpper(l.token)
 						if t, ok := StringToType[tokenUpper]; ok {
+							zl.rrtype = true
+
+							l.value = zRrtpe
+							l.torc = t
+						}
+						if t, ok := StringToCode[tokenUpper]; ok {
 							zl.rrtype = true
 
 							l.value = zRrtpe

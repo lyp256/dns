@@ -22,3 +22,6 @@ var StringToHash = reverse.Int8(HashToString)
 
 // StringToCertType is the reverse of CertTypeToString.
 var StringToCertType = reverse.Int16(CertTypeToString)
+
+// StringToCode is the reverse of CodeToString>
+var StringToCode = reverse.Int16(CodeToString)
