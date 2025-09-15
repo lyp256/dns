@@ -118,8 +118,7 @@ func (d *Dispenser) NextLine() bool {
 // to load the next token as long as it opens a block or
 // is already in a block. It returns true if a token was
 // loaded, or false when the block's closing curly brace
-// was loaded and thus the block ended. Nested blocks are
-// not supported.
+// was loaded and thus the block ended.
 func (d *Dispenser) NextBlock() bool {
 	if d.nesting > 0 {
 		d.Next()
@@ -127,7 +126,11 @@ func (d *Dispenser) NextBlock() bool {
 			d.nesting--
 			return false
 		}
-		return true
+		if d.Val() == "{" {
+			d.nesting++
+			return true
+		}
+		return false
 	}
 	if !d.NextArg() { // block must open on same line
 		return false

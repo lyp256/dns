@@ -34,9 +34,9 @@ dbfile FILE {
         from IP [IP]... {
             key NAME ALGORITHM SECRET
         }
-        to IP [IP]... {
-            notify [IP]... {
-                source IP
+        to [IP]... {
+            notify IP [IP]... {
+                source IP [IP]...
             }
             key NAME ALGORITHM SECRET
         }
@@ -49,12 +49,12 @@ dbfile FILE {
 
   - `from` allows for multiple upstream **IP**s to be specified, they will be tried in that order.
   - The `key` specification is for TSIG signed transfers. The **SECRET** must be base64 encoded.
-  - `to` allows for multipe downstream **IP**s to be specified, those are all allowed to initiate a transfer.
+  - `to` allows for multipe upstream **IP**s to be specified, those are all allowed to initiate a transfer. If
+    none are given a transfer is allowed by anyone on the internet.
   - If there is no `notify` section the **IP**s as specified in `to` are used for sending notifies. If you
     want to override this open a `notify` block and add an (optional) new set of **IP**s. With `source` you can
     set the source address when sending the notifies. The TSIG key specification is identical to that of `from`.
-    For **IP** you can use IPv6 or IPv4 addresses. The wildcard address for them are `::/128` or `0.0.0.0/0`.
-    `*` is an aliases for _both_ of them.
+    For **IP** you can use IPv6 or IPv4 addresses. When sending notifies the right families of addresses are used.
 
 ## Examples
 
@@ -63,10 +63,12 @@ notifies to 10.240.1.1
 
 ```conffile
 example.org {
-    file db.example.org
-    transfer {
-        to *
-        notify 10.240.1.1
+    file db.example.org {
+        transfer {
+            to {
+                notify 10.240.1.1
+            }
+        }
     }
 }
 ```
@@ -97,5 +99,4 @@ example.org example.net {
 
 ## See Also
 
-See the _sign_ plugin for signing your zones and see [RFC 1035](https://www.rfc-editor.org/rfc/rfc1035.txt)
-for more info on how to structure zone files.
+See the _sign_ plugin for signing your zones and see RFC 1035 for more info on how to structure zone files.
