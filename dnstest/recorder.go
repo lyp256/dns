@@ -51,10 +51,11 @@ func (r *Recorder) Conn() net.Conn {
 	return r // we are a net.Conn ourselves
 }
 
-func (r *Recorder) Hijack() {
+func (r *Recorder) Hijack() bool {
 	if r.w != nil {
-		r.w.Hijack()
+		return r.w.Hijack()
 	}
+	return false
 }
 
 func (r *Recorder) Session() *dns.Session {

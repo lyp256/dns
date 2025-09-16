@@ -28,8 +28,10 @@ type ResponseWriter interface {
 	Session() *Session
 	// Hijack lets the caller take over the TCP connection. For UDP this has no effect. The handler is then
 	// responsible for the connection. Packets will still be read and given to the handler, MaxTCPQueries will
-	// be ignored, and the client needs to call Close.
-	Hijack()
+	// be ignored, and the caller needs to call Close on the response writer.
+	//
+	// Returns false if the connection is already closed.
+	Hijack() bool
 }
 
 // A ResponseController is used by an DNS handler to control the DNS response.
@@ -40,11 +42,17 @@ type ResponseController interface {
 	SetWriteDeadline() error
 }
 
+const (
+	hijackHijackable uint32 = iota // responsewriter can be hijacked
+	hijackHijacked                 // responsewriter _is_ hijack
+	hijackClosed                   // responsewriter was closed even before hijack
+)
+
 // response implements response.Writer. This struct is read-only execpt for hijacked.
 type response struct {
 	session  *Session // used for UDP reply routing.
 	conn     net.Conn
-	hijacked *atomic.Bool // connection has been hijacked by handler
+	hijacked *atomic.Uint32 // connection has been hijacked by handler.
 }
 
 // SetWriteDeadline implements the ResponseController interface.
@@ -84,7 +92,9 @@ func (w *response) RemoteAddr() net.Addr {
 }
 
 // Hijack implements the ResponseWriter.Hijack method.
-func (w *response) Hijack() { w.hijacked.Store(true) }
+func (w *response) Hijack() bool {
+	return w.hijacked.CompareAndSwap(hijackHijackable, hijackHijacked) || w.hijacked.Load() == hijackHijacked
+}
 
 func (w *response) Close() error {
 	if sock, ok := w.conn.(io.Closer); ok {

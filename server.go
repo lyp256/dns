@@ -310,7 +310,7 @@ Read:
 			}
 			for _, msg := range msgs[:n] {
 				r := &Msg{Data: msg.Buffers[0][:msg.N]}
-				w := &response{conn: pc.(*net.UDPConn), session: &Session{msg.Addr.(*net.UDPAddr), msg.OOB[:msg.NN]}, hijacked: new(atomic.Bool)}
+				w := &response{conn: pc.(*net.UDPConn), session: &Session{msg.Addr.(*net.UDPAddr), msg.OOB[:msg.NN]}, hijacked: new(atomic.Uint32)}
 				go srv.serveUDP(&wg, w, r)
 			}
 			// return if we over-allocated
@@ -323,12 +323,14 @@ Read:
 
 func (srv *Server) serveUDP(wg *sync.WaitGroup, w *response, r *Msg) {
 	wg.Add(1)
-	srv.serveDNS(wg, w, r)
+	srv.serveDNS(w, r)
+	wg.Done()
 }
 
 // Serve a new TCP connection.
 func (srv *Server) serveTCP(wg *sync.WaitGroup, conn net.Conn) {
-	w := &response{conn: conn, hijacked: new(atomic.Bool)}
+	wg.Add(1)
+	w := &response{conn: conn, hijacked: new(atomic.Uint32)}
 
 	limit := srv.MaxTCPQueries
 	if limit == 0 {
@@ -336,8 +338,10 @@ func (srv *Server) serveTCP(wg *sync.WaitGroup, conn net.Conn) {
 	}
 
 	readtimeout := srv.ReadTimeout
+	hijacked := false
+	var connwg sync.WaitGroup
 
-	for q := 0; q < limit || limit == -1; q++ {
+	for q := 0; q < limit || limit == -1 || hijacked; q++ {
 		conn.SetReadDeadline(time.Now().Add(readtimeout))
 
 		r := &Msg{Data: srv.MsgPool.Get()} // not all TCP conns are because of TC, so this may help too
@@ -349,35 +353,35 @@ func (srv *Server) serveTCP(wg *sync.WaitGroup, conn net.Conn) {
 			continue
 		}
 
-		if !w.hijacked.Load() {
-			wg.Add(1)
+		hijacked = hijacked || w.hijacked.Load() == hijackHijacked
+
+		if !hijacked {
+			connwg.Add(1)
 		}
 		go func() {
-			srv.serveDNS(wg, w, r)
+			srv.serveDNS(w, r)
+			if !hijacked {
+				connwg.Done()
+			}
 		}()
-
-		if w.hijacked.Load() {
-			limit = -1 // also disregard any limits
-			wg.Done()  // call done because hijack has been called in the handler
-		}
 		// The first read uses the read timeout, the rest use the idle timeout.
 		readtimeout = srv.IdleTimeout
 	}
 
-	if !w.hijacked.Load() {
-		wg.Wait() // wait for anyone still processing
+	if !hijacked && w.hijacked.CompareAndSwap(hijackHijackable, hijackClosed) {
+		connwg.Wait() // wait for anyone still processing
 		w.Close()
 	}
+	wg.Done()
 }
 
 // serveDNS serves the message it skip the message handling if the received message has the response bit set.
-func (srv *Server) serveDNS(wg *sync.WaitGroup, w *response, r *Msg) {
+func (srv *Server) serveDNS(w *response, r *Msg) {
 	r.msgPool = srv.MsgPool
 	r.Options = MsgOptionUnpackQuestion | MsgOptionUnpackHeader
 
 	if err := r.Unpack(); err != nil {
 		srv.MsgInvalidFunc(r, err)
-		wg.Done()
 		return
 	}
 
@@ -398,11 +402,9 @@ func (srv *Server) serveDNS(wg *sync.WaitGroup, w *response, r *Msg) {
 		r.Pack()
 
 		io.Copy(w, r)
-		wg.Done()
 		return
 	}
 
 	r.Options = MsgOptionUnpack
 	srv.Handler.ServeDNS(srv.ctx, w, r)
-	wg.Done()
 }
