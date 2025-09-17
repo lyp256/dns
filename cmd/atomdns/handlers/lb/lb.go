@@ -13,7 +13,6 @@ type Lb int
 
 func (l *Lb) HandlerFunc(next dns.HandlerFunc) dns.HandlerFunc {
 	return dns.HandlerFunc(func(ctx context.Context, w dns.ResponseWriter, r *dns.Msg) {
-
 		rw := dnstest.NewRecorder(w)
 		next.ServeDNS(ctx, rw, r)
 
