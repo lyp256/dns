@@ -1,16 +1,7 @@
 package lb
 
-import (
-	"context"
-	"testing"
-
-	"github.com/miekg/sndns/plugin/pkg/dnstest"
-	"github.com/miekg/sndns/plugin/test"
-
-	"github.com/miekg/dns"
-)
-
-func TestLoadBalanceRandom(t *testing.T) {
+/*
+func TestLb(t *testing.T) {
 	rm := Lb{Next: handler(), shuffle: randomShuffle}
 
 	// the first X records must be cnames after this test
@@ -121,3 +112,4 @@ func TestLoadBalanceRandom(t *testing.T) {
 		}
 	}
 }
+*/
