@@ -8,7 +8,6 @@ import (
 	"testing"
 
 	"codeberg.org/miekg/dns"
-	"codeberg.org/miekg/dns/dnsutil"
 )
 
 func TestResponseWriter(t *testing.T) {
@@ -28,17 +27,16 @@ type reflect struct{}
 
 func (h reflect) ServeDNS(_ context.Context, w dns.ResponseWriter, r *dns.Msg) {
 	r.Unpack()
-	m := new(dns.Msg)
-	dnsutil.SetReply(m, r)
+	r.Pseudo = nil
 
 	ip := w.RemoteAddr().(*net.UDPAddr)
 	str := "Port: " + strconv.Itoa(ip.Port) + " (udp)"
 
 	a := &dns.A{Hdr: dns.Header{Name: "example.org.", Class: dns.ClassINET}, A: ip.IP.To4()}
+	r.Answer = []dns.RR{a}
 	t := &dns.TXT{Hdr: dns.Header{Name: "example.org.", Class: dns.ClassINET}, Txt: []string{str}}
+	r.Extra = []dns.RR{t}
 
-	m.Answer = append(m.Answer, a)
-	m.Extra = append(m.Extra, t)
-
-	io.Copy(w, m)
+	r.Pack()
+	io.Copy(w, r)
 }
