@@ -28,6 +28,7 @@ type reflect struct{}
 func (h reflect) ServeDNS(_ context.Context, w dns.ResponseWriter, r *dns.Msg) {
 	r.Unpack()
 	r.Pseudo = nil
+	r.Response = true
 
 	ip := w.RemoteAddr().(*net.UDPAddr)
 	str := "Port: " + strconv.Itoa(ip.Port) + " (udp)"

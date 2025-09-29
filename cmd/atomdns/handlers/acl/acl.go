@@ -35,6 +35,7 @@ func (a *Acl) HandlerFunc(next dns.HandlerFunc) dns.HandlerFunc {
 
 			case actionBlock:
 
+				r.Reponse = true
 				m := new(dns.Msg)
 				dnsutil.SetReply(m, r)
 				m.Data = r.Data

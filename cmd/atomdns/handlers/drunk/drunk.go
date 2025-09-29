@@ -10,7 +10,6 @@ import (
 
 	"codeberg.org/miekg/dns"
 	"codeberg.org/miekg/dns/cmd/atomdns/internal/dnsmsg"
-	"codeberg.org/miekg/dns/dnsutil"
 )
 
 type Drunk struct {
@@ -31,18 +30,18 @@ func (d *Drunk) HandlerFunc(next dns.HandlerFunc) dns.HandlerFunc {
 		delay := d.delay > 0 && i%d.delay == 0
 		trunc := d.truncate > 0 && i&d.truncate == 0
 
-		m := new(dns.Msg)
-		dnsutil.SetReply(m, r)
-		m.Authoritative = true
-		m.Truncated = trunc
+		r.Pseudo = nil
+		r.Response = true
+		r.Authoritative = true
+		r.Truncated = trunc
 
 		switch r.Question[0].(type) {
 		case *dns.A:
 			rr := &dns.A{Hdr: dns.Header{Name: r.Question[0].Header().Name, Class: dns.ClassINET}, A: net.ParseIP("192.0.2.53")}
-			m.Answer = []dns.RR{rr}
+			r.Answer = []dns.RR{rr}
 		case *dns.AAAA:
 			rr := &dns.AAAA{Hdr: dns.Header{Name: r.Question[0].Header().Name, Class: dns.ClassINET}, AAAA: net.ParseIP("2001:DB8::53")}
-			m.Answer = []dns.RR{rr}
+			r.Answer = []dns.RR{rr}
 		default:
 			if drop {
 				log.Debug("Dropping")
@@ -65,12 +64,10 @@ func (d *Drunk) HandlerFunc(next dns.HandlerFunc) dns.HandlerFunc {
 			time.Sleep(d.duration)
 		}
 
-		m.Data = r.Data
-
-		m = dnsmsg.Funcs(ctx, m)
-		if err := m.Pack(); err != nil {
+		r = dnsmsg.Funcs(ctx, r)
+		if err := r.Pack(); err != nil {
 			log.Debug("Pack failure", Err(err))
 		}
-		io.Copy(w, m)
+		io.Copy(w, r)
 	})
 }
