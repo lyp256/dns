@@ -4,9 +4,24 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"sync"
 
 	"codeberg.org/miekg/dns/internal/ddd"
 )
+
+// StringOption allow customization of the [Stringer] interface.
+type StringOption struct {
+	Pool             Pooler // When true the strings.Builders are pooled in a package wide sync.Pool variable.
+	OptionOmitHeader bool   // When true the header is skipped when converting to string.
+}
+
+var builderPool sync.Pool
+
+// String is an interface that allows for customized conversion to strings. All RRs defined in this package
+// implement Stringer.
+type Stringer interface {
+	String(StringOption) string
+}
 
 func sprintName(s string) string {
 	var sb strings.Builder
