@@ -251,8 +251,7 @@ type NULL struct {
 }
 
 func (rr *NULL) String() string {
-	// There is no presentation format; prefix string with a comment.
-	return ";" + rr.Hdr.String() + rr.Null
+	return rr.Hdr.String() + rr.Null
 }
 
 func (*NULL) parse(c *zlexer, origin string) *ParseError {
@@ -278,7 +277,12 @@ type CNAME struct {
 	Target string `dns:"cdomain-name"`
 }
 
-func (rr *CNAME) String() string {
+func (rr *CNAME) RRString(options *StringOption) string {
+	if options.OptionOmitHeader {
+	}
+}
+
+func (rr *CNAME) string() string {
 	sb := sprintHeader(rr)
 	sb.WriteString(rr.Target)
 	return sb.String()

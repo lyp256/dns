@@ -4,23 +4,31 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
-	"sync"
 
 	"codeberg.org/miekg/dns/internal/ddd"
 )
 
-// StringOption allow customization of the [Stringer] interface.
+// StringOption allow customization of the [Stringer] interface. When used all string.Builders that are used
+// are pulled via a sync.Pool.
 type StringOption struct {
-	OptionPool       Pooler // When true the strings.Builders are pooled in a package wide sync.Pool variable.
-	OptionOmitHeader bool   // When true the header is skipped when converting to string.
+	OptionOmitHeader bool // When true the header is skipped when converting to string.
+
+	StringPool BuilderPooler
 }
 
-var builderPool sync.Pool
+func (s *StringOption) Get() strings.Builder {
+	if s.StringPool == nil {
+		s.StringPool = NewBuilderPool()
+	}
+	return s.StringPool.Get()
+}
 
-// String is an interface that allows for customized conversion to strings. All RRs defined in this package
+func (s *StringOption) Put(sb strings.Builder) { s.StringPool.Put(sb) }
+
+// Stringer is an interface that allows for customized conversion to strings. All RRs defined in this package
 // implement Stringer.
 type Stringer interface {
-	String(StringOption) string
+	RRString(StringOption) string
 }
 
 func sprintName(s string) string {

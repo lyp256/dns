@@ -1,8 +1,11 @@
 package dns
 
-import "sync"
+import (
+	"strings"
+	"sync"
+)
 
-// Pooler is an interface that mimics a sync.Pool, but allows for different implementation.
+// Pooler is an interface that mimics a sync.Pool, but allows for different implementations.
 type Pooler interface {
 	// Get returns a (newly allocated) byte slice.
 	Get() []byte
@@ -45,3 +48,33 @@ func (n *noopPool) Get() []byte { return make([]byte, n.size) }
 func (n *noopPool) Put([]byte)  {}
 
 func newNoopPool(size int) *noopPool { return &noopPool{size: size} }
+
+// BuilderPooler is an interface that mimics a sync.Pool, but allows for different implementations.
+type BuilderPooler interface {
+	// Get returns a (newly allocated) byte slice.
+	Get() strings.Builder
+	// Put returns the byte slice.
+	Put(strings.Builder)
+}
+
+type BuilderPool struct {
+	pool sync.Pool
+}
+
+func (b *BuilderPool) Get() strings.Builder {
+	return b.pool.Get().(strings.Builder)
+}
+
+func (b *BuilderPool) Put(sb strings.Builder) {
+	sb.Reset()
+	b.pool.Put(sb)
+}
+
+// NewBuilderPool returns a new BuilderPooler.
+func NewBuilderPool() *BuilderPool {
+	return &BuilderPool{
+		pool: sync.Pool{
+			New: func() any { return strings.Builder{} },
+		},
+	}
+}
