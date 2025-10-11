@@ -2,7 +2,7 @@
 
 _dbsqilte_ - serve zone data from a SQLite database
 
-# Description
+# Description1
 
 The _dbsqlite_ handler reads zone data from a data and serves that to clients. If the database contains
 signatures (i.e. is signed using DNSSEC), correct DNSSEC answers are returned. Only NSEC is supported. You can
