@@ -37,12 +37,6 @@ func sprintName(s string) string {
 			}
 			sb.WriteByte('\\')
 			sb.WriteByte(b)
-		} else if b < ' ' || b > '~' { // unprintable, use \DDD
-			if sb.Len() == 0 {
-				sb.Grow(len(s) * 2)
-				sb.WriteString(s[:i])
-			}
-			sb.WriteString(ddd.Escape(b))
 		} else {
 			if sb.Len() != 0 {
 				sb.WriteByte(b)
@@ -85,8 +79,6 @@ func writeTxtByte(sb *strings.Builder, b byte) {
 	case b == '"' || b == '\\':
 		sb.WriteByte('\\')
 		sb.WriteByte(b)
-	case b < ' ' || b > '~':
-		sb.WriteString(ddd.Escape(b))
 	default:
 		sb.WriteByte(b)
 	}

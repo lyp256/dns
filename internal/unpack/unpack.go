@@ -22,7 +22,9 @@ const (
 	// expanding to at most 4 bytes (\DDD). If all other labels are of the maximum
 	// length, then the final label can only be 61 octets long to not exceed the
 	// maximum allowed wire length.
-	maxNamePresentationLength = 61*4 + 1 + 63*4 + 1 + 63*4 + 1 + 63*4 + 1
+	// As we no longer accept \DDD this shortens 4 to 2
+	// maxNamePresentationLength = 61*4 + 1 + 63*4 + 1 + 63*4 + 1 + 63*4 + 1
+	maxNamePresentationLength = 61*2 + 1 + 63*2 + 1 + 63*2 + 1 + 63*2 + 1
 )
 
 func A(s *cryptobyte.String) (net.IP, error) {
@@ -72,21 +74,13 @@ func String(s *cryptobyte.String) (string, error) {
 	var sb strings.Builder
 	consumed := 0
 	for i, b := range txt {
-		switch {
-		case b == '"' || b == '\\':
+		if b == '"' || b == '\\' {
 			if consumed == 0 {
 				sb.Grow(len(txt) * 2)
 			}
 			sb.Write(txt[consumed:i])
 			sb.WriteByte('\\')
 			sb.WriteByte(b)
-			consumed = i + 1
-		case b < ' ' || b > '~': // unprintable
-			if consumed == 0 {
-				sb.Grow(len(txt) * 2)
-			}
-			sb.Write(txt[consumed:i])
-			sb.WriteString(ddd.Escape(b))
 			consumed = i + 1
 		}
 	}
@@ -141,11 +135,9 @@ func Name(s *cryptobyte.String, msgBuf []byte) (string, error) {
 			for _, b := range label {
 				if ddd.ShouldEscape(b) {
 					name = append(name, '\\', b)
-				} else if b < ' ' || b > '~' {
-					name = append(name, ddd.Escape(b)...)
-				} else {
-					name = append(name, b)
+					continue
 				}
+				name = append(name, b)
 			}
 			name = append(name, '.')
 		case 0xC0: // pointer

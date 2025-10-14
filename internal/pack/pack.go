@@ -6,8 +6,6 @@ import (
 	"encoding/binary"
 	"encoding/hex"
 	"net"
-
-	"codeberg.org/miekg/dns/internal/ddd"
 )
 
 const maxCompressionOffset = 2 << 13 // We have 14 bits for the compression pointer
@@ -108,7 +106,7 @@ func String(s string, msg []byte, off int) (int, error) {
 
 func TxtString(s string, msg []byte, off int) (int, error) {
 	lenByteoff := off
-	if off >= len(msg) || len(s) > 256*4+1 /* If all \DDD */ {
+	if off >= len(msg) || len(s) > 256*2+1 /* If all \X */ {
 		return len(msg), &Error{"buffer size too small"}
 	}
 	off++
@@ -121,16 +119,8 @@ func TxtString(s string, msg []byte, off int) (int, error) {
 			if i == len(s) {
 				break
 			}
-			// check for \DDD
-			if ddd.Is(s[i:]) {
-				msg[off] = ddd.ToByte(s[i:])
-				i += 2
-			} else {
-				msg[off] = s[i]
-			}
-		} else {
-			msg[off] = s[i]
 		}
+		msg[off] = s[i]
 		off++
 	}
 	l := off - lenByteoff - 1
@@ -210,17 +200,9 @@ loop:
 				bs = []byte(s)
 			}
 
-			// check for \DDD
-			if ddd.Is(bs[i+1:]) {
-				bs[i] = ddd.ToByte(bs[i+1:])
-				copy(bs[i+1:ls-3], bs[i+4:])
-				ls -= 3
-				compOff += 3
-			} else {
-				copy(bs[i:ls-1], bs[i+1:])
-				ls--
-				compOff++
-			}
+			copy(bs[i:ls-1], bs[i+1:])
+			ls--
+			compOff++
 
 			wasDot = false
 		case '.':

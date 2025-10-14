@@ -3,8 +3,6 @@ package dnsutil
 import (
 	"strings"
 	"time"
-
-	"codeberg.org/miekg/dns/internal/ddd"
 )
 
 // This is copied to zdnsutil.go in the main package to also have access to these functions and not have an
@@ -161,14 +159,8 @@ func IsName(s string) bool {
 				return false
 			}
 
-			// check for \DDD
-			if ddd.Is(s[i+1:]) {
-				i += 3
-				begin += 3
-			} else {
-				i++
-				begin++
-			}
+			i++
+			begin++
 
 			wasDot = false
 		case '.':

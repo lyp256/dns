@@ -26,7 +26,6 @@ func TestSVCB(t *testing.T) {
 		{`key65001`, `\"\ `},
 		{`key65002`, ``},
 		{`key65003`, `=\"\"`},
-		{`key65004`, `\254\ \ \030\000`},
 	}
 
 	for _, o := range svcbs {
@@ -73,7 +72,6 @@ func TestALPNPresentation(t *testing.T) {
 	tests := map[string]string{
 		"h2":                "h2",
 		"http":              "http",
-		"\xfa":              `\250`,
 		"some\"other,chars": `some\"other\\\044chars`,
 	}
 	for input, want := range tests {

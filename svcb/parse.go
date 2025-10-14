@@ -192,16 +192,12 @@ func pairToString(s []byte) string {
 	var str strings.Builder
 	str.Grow(4 * len(s))
 	for _, e := range s {
-		if ' ' <= e && e <= '~' {
-			switch e {
-			case '"', ';', ' ', '\\':
-				str.WriteByte('\\')
-				str.WriteByte(e)
-			default:
-				str.WriteByte(e)
-			}
-		} else {
-			str.WriteString(ddd.Escape(e))
+		switch e {
+		case '"', ';', ' ', '\\':
+			str.WriteByte('\\')
+			str.WriteByte(e)
+		default:
+			str.WriteByte(e)
 		}
 	}
 	return str.String()
