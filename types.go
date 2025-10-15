@@ -371,12 +371,23 @@ func (rr *MD) String() string {
 }
 
 // MX RR. See RFC 1035.
-type MX struct {
-	Hdr        Header
+type MX_ struct {
 	Preference uint16
 	Mx         string `dns:"cdomain-name"`
 }
+type MX struct {
+	Hdr Header
+	MX_
+}
 
+func (rr *MX_) String() string {
+	sb_ := builderPool.Get()
+	sb := &sb_ // Unsure why we can't do this in one step.
+	sprintData(sb, strconv.Itoa(int(rr.Preference)), sprintName(rr.Mx))
+	s := sb.String()
+	builderPool.Put(*sb)
+	return s
+}
 func (rr *MX) String() string {
 	sb := sprintHeader(rr)
 	sprintData(sb, strconv.Itoa(int(rr.Preference)), sprintName(rr.Mx))
