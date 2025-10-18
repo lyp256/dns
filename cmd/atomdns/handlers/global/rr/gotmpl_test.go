@@ -1,4 +1,4 @@
-package gotmplrr
+package rr
 
 import (
 	"testing"

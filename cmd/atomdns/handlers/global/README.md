@@ -17,6 +17,9 @@ global section, see the configuration examples below.
     metrics [/N] [ADDRRES]
     health [ADDRESS [LAMEDUCK]]
     pprof [ADDRESS]
+    rr {
+        GOTMPL [CODEPOINT]
+    }
     dns {
         quiet
         addr ADDRESS
@@ -58,6 +61,8 @@ global section, see the configuration examples below.
   to get its health so it can export the latency metrics.
 - With `pprof` you can publish runtime profiling data at the endpoint on
   **ADDRESS** under `/debug/pprof`. The default is localhost:6053.
+- With `rr` you enable private RRs in atomdns, Currently only `GOTMPL` is defined. See the [RR](#rr) section,
+  and what that can do. If **CODEPOINT** is given that value is used, the default is 65281.
 
 This is parsed in-order and some settings depend on `root` and/or `debug`, so set those two early in the file.
 
