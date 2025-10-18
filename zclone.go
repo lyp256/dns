@@ -79,11 +79,17 @@ func (rr *MD) Clone() RR {
 	}
 }
 
-func (rr *MX) Clone() RR {
-	return &MX{
-		rr.Hdr,
+func (rr *MX_) Clone() *MX_ {
+	return &MX_{
 		rr.Preference,
 		rr.Mx,
+	}
+}
+
+func (rr *MX) Clone() RR {
+	return &MX{
+		Hdr: rr.Hdr,
+		MX_: *rr.MX_.Clone(),
 	}
 }
 

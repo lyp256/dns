@@ -52,6 +52,9 @@ func main() {
 	specs = append(specs, especs...)
 	specs = append(specs, dspecs...)
 
+	// Track if we've seen RR names that end with "_".
+	underscoreRRs := map[string]bool{}
+
 	b := &bytes.Buffer{}
 	b.WriteString(hdr)
 
@@ -61,7 +64,20 @@ func main() {
 			continue
 		}
 
-		fmt.Fprintf(b, "func (rr *%s) Clone() RR {\n", rrname)
+		// Is this MX or MX_?
+		isHeaderless := strings.HasSuffix(rrname, "_")
+
+		// Remember RR names that end with "_"
+		if isHeaderless {
+			underscoreRRs[rrname[:len(rrname)-1]] = true
+		}
+
+		if isHeaderless {
+			fmt.Fprintf(b, "func (rr *%s) Clone() *%s {\n", rrname, rrname)
+		} else {
+			fmt.Fprintf(b, "func (rr *%s) Clone() RR {\n", rrname)
+		}
+
 		strct := spec.Type.(*ast.StructType)
 
 		// an embedded type, need to be copied by using that type.
@@ -77,7 +93,14 @@ func main() {
 
 		fmt.Fprintf(b, "return &%s{\n", rrname)
 		if i < lspecs { // edns0 types dont' even have Hdr.
-			fmt.Fprintf(b, "\trr.Hdr,\n")
+			if underscoreRRs[rrname] {
+				fmt.Fprintf(b, "\tHdr: rr.Hdr,\n")
+				fmt.Fprintf(b, "\tMX_: *rr.MX_.Clone(),\n")
+			} else {
+				if !isHeaderless {
+					fmt.Fprintf(b, "\trr.Hdr,\n")
+				}
+			}
 		}
 
 		for _, field := range strct.Fields.List {

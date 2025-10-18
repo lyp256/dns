@@ -382,7 +382,7 @@ type MX struct {
 
 func (rr *MX_) String() string {
 	sb_ := builderPool.Get()
-	sb := &sb_ // Unsure why we can't do this in one step.
+	sb := &sb_
 	sprintData(sb, strconv.Itoa(int(rr.Preference)), sprintName(rr.Mx))
 	s := sb.String()
 	builderPool.Put(*sb)
@@ -390,8 +390,7 @@ func (rr *MX_) String() string {
 }
 func (rr *MX) String() string {
 	sb := sprintHeader(rr)
-	sprintData(sb, strconv.Itoa(int(rr.Preference)), sprintName(rr.Mx))
-	s := sb.String()
+	s := sb.String() + rr.MX_.String()
 	builderPool.Put(*sb)
 	return s
 }
