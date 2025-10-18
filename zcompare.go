@@ -299,6 +299,20 @@ func (rr *MD) compare(b RR) (x int) {
 }
 
 func (rr *MX) compare(b RR) (x int) {
+	x = int(rr.Preference) - int(b.(*MX).Preference)
+	if x != 0 {
+		if x < 0 {
+			return -1
+		}
+		return 1
+	}
+	x = CompareName(rr.Mx, b.(*MX).Mx)
+	if x != 0 {
+		if x < 0 {
+			return -1
+		}
+		return 1
+	}
 	return 0
 }
 

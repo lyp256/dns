@@ -39,11 +39,29 @@ func main() {
 	b := &bytes.Buffer{}
 	b.WriteString(hdr)
 
+	// Track if we've seen RR names that end with "_".
+	underscoreRRs := map[string]bool{}
+
 	for _, spec := range specs {
 		rrname := spec.Name.Name
 
-		if strings.HasSuffix(rrname, "_") {
-			continue
+		// Is this RR or RR_?
+		isHeaderless := strings.HasSuffix(rrname, "_")
+
+		if isHeaderless {
+			// Process this using rrname without the trailing "_".
+			rrnameTrimmed := strings.TrimSuffix(rrname, "_")
+
+			// Remember RR names that end with "_"
+			underscoreRRs[rrnameTrimmed] = true
+
+			// Use the trimmed name for the rest of this iteration.
+			rrname = rrnameTrimmed
+		} else {
+			// Skip if we've already processed the "_" version.
+			if underscoreRRs[rrname] {
+				continue
+			}
 		}
 
 		//

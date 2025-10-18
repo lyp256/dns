@@ -70,6 +70,8 @@ func (rr *MD) Len() int {
 
 func (rr *MX) Len() int {
 	l := rr.Hdr.Len()
+	l += 2 // Preference
+	l += len(rr.Mx) + 1
 	return l
 }
 
