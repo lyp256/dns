@@ -219,26 +219,11 @@ func (rr *MD) unpack(data, msgBuf []byte) (err error) {
 }
 
 func (rr *MX) pack(msg []byte, off int, compression map[string]uint16) (off1 int, err error) {
-	off, err = pack.Uint16(rr.Preference, msg, off)
-	if err != nil {
-		return off, err
-	}
-	off, err = pack.Name(rr.Mx, msg, off, compression, true)
-	if err != nil {
-		return off, err
-	}
 	return off, nil
 }
 
 func (rr *MX) unpack(data, msgBuf []byte) (err error) {
 	s := cryptobyte.String(data)
-	if !s.ReadUint16(&rr.Preference) {
-		return unpack.ErrOverflow
-	}
-	rr.Mx, err = unpack.Name(&s, msgBuf)
-	if err != nil {
-		return err
-	}
 	if !s.Empty() {
 		return unpack.Errorf("trailing record data: %s", "MX")
 	}

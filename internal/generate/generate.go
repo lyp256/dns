@@ -13,6 +13,7 @@ import (
 	"os"
 	"reflect"
 	"slices"
+	"strings"
 )
 
 var exclude = []string{""}
@@ -43,6 +44,9 @@ func Types(file string) ([]string, error) {
 				for _, spec := range genDecl.Specs {
 					if typeSpec, ok := spec.(*ast.TypeSpec); ok {
 						if typeSpec.Name.IsExported() {
+							if strings.HasSuffix(typeSpec.Name.Name, "_") {
+								continue
+							}
 							if !slices.Contains(exclude, typeSpec.Name.Name) {
 								types = append(types, typeSpec.Name.Name)
 							}

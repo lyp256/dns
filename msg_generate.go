@@ -42,6 +42,10 @@ func main() {
 	for _, spec := range specs {
 		rrname := spec.Name.Name
 
+		if strings.HasSuffix(rrname, "_") {
+			continue
+		}
+
 		//
 		// Pack functions
 		//

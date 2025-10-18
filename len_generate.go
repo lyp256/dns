@@ -45,6 +45,10 @@ func main() {
 			continue
 		}
 
+		if strings.HasSuffix(rrname, "_") {
+			continue
+		}
+
 		fmt.Fprintf(b, "func (rr *%s) Len() int {\n", rrname)
 		strct := spec.Type.(*ast.StructType)
 		if generate.IsEmbedded(strct) {
