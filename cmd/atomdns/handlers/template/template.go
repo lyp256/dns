@@ -12,6 +12,7 @@ import (
 
 	"codeberg.org/miekg/dns"
 	"codeberg.org/miekg/dns/cmd/atomdns/internal/dnsctx"
+	"codeberg.org/miekg/dns/cmd/atomdns/internal/dnstmpl"
 	"codeberg.org/miekg/dns/dnsutil"
 )
 
@@ -38,6 +39,7 @@ func (t *Template) HandlerFunc(next dns.HandlerFunc) dns.HandlerFunc {
 			return
 		}
 		funcs := template.FuncMap{
+			// defined here, because we need to enclose ctx.
 			"Val": func(key string) any { return dnsctx.Value(ctx, key) },
 		}
 		var err error
@@ -50,14 +52,14 @@ func (t *Template) HandlerFunc(next dns.HandlerFunc) dns.HandlerFunc {
 		}
 		tmpl, err = tmpl.Parse(string(text))
 
-		data := new(Data)
+		data := new(dnstmpl.Data)
 		data.Zone = dns.Zone(ctx)
 		data.ID = r.ID
 		data.Name = r.Question[0].Header().Name
 		data.Class = dns.ClassToString[r.Question[0].Header().Class]
 		data.Type = dns.TypeToString[dns.RRToType(r.Question[0])]
 		data.Msg = r
-		data.ResponseWriter = ResponseWriter{
+		data.ResponseWriter = dnstmpl.ResponseWriter{
 			Family:     dnsutil.Family(w),
 			LocalIP:    dnsutil.LocalIP(w),
 			LocalPort:  dnsutil.LocalPort(w),

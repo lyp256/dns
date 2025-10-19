@@ -124,6 +124,25 @@ The TTL on the synthesized records should be zero (0).
 
 TODO(miek): skip these records, as they can't be queried for? Also in the NSEC type bitmap?
 
+## Template Execution
+
+When a template is execute it returns a buffer with the resulting data. This buffer is parsed as follows:
+
+- Empty lines are discarded.
+- Each line with data is seen as the RDATA for records to be synthesized.
+- For each line space are ignored, unless set between double quotes.
+
+If an execution returns the following data and the QTYPE is A.
+
+```
+
+        192.0.2.2
+10.10.10.1
+```
+
+Then the first (empty) line is discarded and the second and third line are interpreted as IPv4 addresses,
+where the whitespace is discarded.
+
 ## Template Data and Functions
 
 When the template is executed is will return a string, each value chopped up??

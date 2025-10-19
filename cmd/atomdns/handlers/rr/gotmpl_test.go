@@ -1,12 +1,14 @@
 package rr
 
 import (
+	"bytes"
+	"html/template"
 	"testing"
 
 	"codeberg.org/miekg/dns"
 )
 
-func TestExternalRR(t *testing.T) {
+func TestGOTMPL(t *testing.T) {
 	dns.TypeToRR[codepoint] = func() dns.RR { return new(GOTMPL) }
 	dns.TypeToString[codepoint] = "GOTMPL"
 	dns.StringToType["GOTMPL"] = codepoint
@@ -28,4 +30,20 @@ func TestExternalRR(t *testing.T) {
 	if m.String() != r.String() {
 		t.Fatal("GOTMPL presentation should survive Pack/Unpack")
 	}
+}
+
+func TestExecuteGOTMPL(t *testing.T) {
+	text := `{{if eq ( "geoip/country" ) "US"}}
+        {{print "192.0.2.1"  "\n" "192.0.2.2" "\n" "198.51.100.1"}}
+        {{else}}
+        {{print "192.0.2.2" "\n" "10.10.10.1" }}
+        {{end}}
+`
+	tmpl, _ := template.New("test").Parse(text)
+	buf := &bytes.Buffer{}
+	err := tmpl.Execute(buf, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	println(buf.String())
 }

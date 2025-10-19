@@ -1,4 +1,4 @@
-package template
+package dnstmpl
 
 import "codeberg.org/miekg/dns"
 
