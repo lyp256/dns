@@ -189,3 +189,7 @@ implemented.
 - `Val(key string)`, this function takes a key and returns a value. In this implementation in atomdns the
   value returned is retrieved from the context of the query. More generally this function returns metadata
   that is externally defined.
+
+ifportup(portnum, addresses[, options])
+ifurlup(url, addresses[, options])
+ifurlextup(groups-of-address-url-pairs[, options])
