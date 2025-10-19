@@ -5,11 +5,44 @@ import (
 	"bytes"
 	"net"
 
+	"codeberg.org/miekg/dns"
 	"codeberg.org/miekg/dns/dnsutil"
 )
 
 type Rr struct {
 	Active []string
+}
+
+// rr returns the rrs from buf, according to typ, if typ doesn't match any parsed RRs, nil is returned.
+func rr(buf *bytes.Buffer, typ uint16) []dns.RR {
+	var rrs []dns.RR
+	switch typ {
+	case dns.TypeA:
+		ips := parseA(buf)
+		rrs = make([]dns.RR, len(ips))
+		for i := range ips {
+			rrs[i] = &dns.A{A: ips[i]}
+		}
+	case dns.TypeAAAA:
+		ips := parseA(buf)
+		rrs = make([]dns.RR, len(ips))
+		for i := range ips {
+			rrs[i] = &dns.AAAA{AAAA: ips[i]}
+		}
+	case dns.TypeCNAME:
+		domains := parseCNAME(buf)
+		rrs = make([]dns.RR, len(domains))
+		for i := range domains {
+			rrs[i] = &dns.CNAME{Target: dnsutil.Fqdn(domains[i])}
+		}
+	case dns.TypeTXT:
+		txts := parseTXT(buf)
+		rrs = make([]dns.RR, len(txts))
+		for i := range txts {
+			rrs[i] = &dns.TXT{Txt: txts[i]}
+		}
+	}
+	return rrs
 }
 
 // Various parse functions that parse the output of the executed template and return the data.
