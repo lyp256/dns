@@ -3,6 +3,9 @@
     health
     metrics
     root handlers
+    rr {
+        GOTMPL
+    }
     dns {
         addr [::]:1053
         limits {

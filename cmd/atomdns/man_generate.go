@@ -31,7 +31,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	handlers = append(handlers, []string{"import", "global"}...)
+	handlers = append(handlers, []string{"import", "global", "rr"}...)
 	for _, h := range handlers {
 		h = strings.ToLower(h)
 		readme := "handlers/" + h + "/README.md"

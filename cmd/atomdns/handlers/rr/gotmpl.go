@@ -11,20 +11,14 @@ import (
 	"golang.org/x/crypto/cryptobyte"
 )
 
+const codepoint = 65281
+
 // GOTMPL is a private RR that holds a go text template.
 type GOTMPL struct {
 	Hdr         dns.Header
 	TypeCovered uint16
 	Tmpl        string `dns:"any"`
 }
-
-func init() {
-	dns.TypeToRR[codepoint] = func() dns.RR { return new(GOTMPL) }
-	dns.TypeToString[codepoint] = "GOTMPL"
-	dns.StringToType["GOTMPL"] = codepoint
-}
-
-const codepoint = 65281
 
 // Typer interface.
 func (rr *GOTMPL) Type() uint16 { return codepoint }
@@ -40,7 +34,7 @@ func (rr *GOTMPL) String() string {
 		dnsutil.TypeToString(rr.TypeCovered) + " " + rr.Tmpl
 }
 
-// Packer interface
+// Packer interface, Pack.
 func (rr *GOTMPL) Pack(msg []byte, off int) (int, error) {
 	if off+len(rr.Tmpl)+2 > len(msg) {
 		return len(msg), fmt.Errorf("overflow packing GOTMPL")
@@ -52,6 +46,7 @@ func (rr *GOTMPL) Pack(msg []byte, off int) (int, error) {
 	return off, nil
 }
 
+// Packer interface, Unpack.
 func (rr *GOTMPL) Unpack(data []byte) error {
 	s := cryptobyte.String(data)
 	if !s.ReadUint16(&rr.TypeCovered) {
@@ -89,7 +84,7 @@ func (rr *GOTMPL) Parse(tokens []string, _ string) error {
 		rr.TypeCovered = t
 	}
 
-	// for assembling the token we have to be slightly smarter than strings.Join as " don't need a space
+	// for assembling the token we have to be slightly smarter than strings.Join as " doesn't need a space
 	sb := strings.Builder{}
 	quote := false
 	for _, t := range tokens[1:] {
@@ -107,7 +102,6 @@ func (rr *GOTMPL) Parse(tokens []string, _ string) error {
 			sb.WriteString(t)
 		}
 	}
-
 	rr.Tmpl = sb.String()
 	return nil
 }

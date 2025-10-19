@@ -22,6 +22,9 @@ global section, see the configuration examples below.
     metrics [/N] [ADDRRES]
     health [ADDRESS [LAMEDUCK]]
     pprof [ADDRESS]
+    rr {
+        GOTMPL
+    }
     dns {
         quiet
         addr ADDRESS
@@ -70,6 +73,9 @@ to get its health so it can export the latency metrics.
 .IP \(bu 4
 With \fB\fCpprof\fR you can publish runtime profiling data at the endpoint on
 \fBADDRESS\fP under \fB\fC/debug/pprof\fR. The default is localhost:6053.
+.IP \(bu 4
+With \fB\fCrr\fR you enable private RRs in atomdns, Currently only \fB\fCGOTMPL\fR is defined. See atomdns\-rr(7) manual
+for record details. The codepoint for the RR is 65281.
 
 
 .PP

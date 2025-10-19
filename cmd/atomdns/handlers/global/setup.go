@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"codeberg.org/miekg/dns/cmd/atomdns/handlers/rr"
 	"codeberg.org/miekg/dns/cmd/atomdns/internal/conffile"
 	"github.com/caddyserver/certmagic"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
@@ -282,6 +283,16 @@ func (g *Global) Setup(d conffile.Dispenser) error {
 			g.OnShutdown(func() error {
 				log.Info("Shutdown", "/debug/pprof", addr)
 				g.PprofListener.Close()
+				return nil
+			})
+		case "rr":
+			rr := new(rr.Rr)
+			err := rr.Setup(&d)
+			if err != nil {
+				return err
+			}
+			g.OnStartup(func() error {
+				log.Info("Startup", "rrs", strings.Join(rr.Active, ","))
 				return nil
 			})
 		default:
