@@ -92,10 +92,78 @@ newlines are allowed when the Template field in surrounded in braces. Any intern
 In this example GOTMPL will synthesis two A RRs, one for each IP address that is returned via the `all`
 function.
 
-    example.org. 3600 IN GOTMPL A {{all "198.51.100.1" "198.51.100.2"}}
+    example.org. 0 IN GOTMPL A {{all "198.51.100.1" "198.51.100.2"}}
+
+or
+
+    www 0 IN GOTMPL A  (
+        {{if eq \( Val "geoip/country" \) "US"}}
+        {{print "192.0.2.1" "192.0.2.2" "198.51.100.1"}}
+        {{else}}
+        {{print "192.0.2.2"}}
+        {{end}}
+    )
+
+Which uses a geoip generated value from the context to establish if the querying IP address is from the US.
 
 ## Query Handling
 
-TODO
+TODO(miek): this section needs more words.
+
+The handling of GOTMPL RRs is simular, but different to wildcard handling. The main difference being the owner
+name must exist, but the RR's type must not. It can be viewed as wildcards purely for types. Another
+difference is that multiple RRs can be synthesized. So, if for a query the owner name exist, but the type does
+not, the server MUST check for a GOTMPL records and return the synthesized records. A non GOTMPL RR aware
+server would return a NODATA response in this case.
+
+If the synthesized records doesn't match the QTYPE, a NODATA response MUST be returned.
+
+The TTL on the synthesized records should be zero (0).
+
+## DNSSEC
+
+TODO(miek): skip these records, as they can't be queried for? Also in the NSEC type bitmap?
 
 ## Template Data and Functions
+
+When the template is executed is will return a string, each value chopped up??
+
+The template is expanded according to [text/template](https://pkg.go.dev/text/template), to make it work in
+this context the following data types and function are make available:
+
+A `Data` structure, defined as:
+
+```go
+type Data struct {
+        Zone  string
+        ID    uint16
+        Name  string
+        Class string
+        Type  string
+        Msg   *dns.Msg
+
+        ResponseWriter
+}
+```
+
+Accessing these in the template is done via, `.Zone`, `.Type`, etc. The `Data` type itself not visible.
+`*dns.Msg` is defined in <https://codeberg.org/miekg/dns>.
+
+Withing `.ResponseWriter` all meta data from the query can be retrieved:
+
+- `.Family` int
+- `.LocalIP` string
+- `.LocalPort` string
+- `.Network` string
+- `.RemoteI` string
+- `.RemotePort` string
+
+### Functions
+
+To make GOTMPL truly useful a number of functions are defined that allow for health checking backends. How the
+health checks are performed it out of scope, here we define the functions and the options that MUST be
+implemented.
+
+- `Val(key string)`, this function takes a key and returns a value. In this implementation in atomdns the
+  value returned is retrieved from the context of the query. More generally this function returns metadata
+  that is externally defined.
