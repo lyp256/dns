@@ -120,7 +120,7 @@ server would return a NODATA response in this case.
 
 If the synthesized records doesn't match the QTYPE, a NODATA response MUST be returned.
 
-The TTL on the synthesized records should be zero (0).
+The TTL on the synthesized records SHOULD be zero (0).
 
 ## DNSSEC
 
@@ -145,12 +145,13 @@ If an execution returns the following data and the QTYPE is A.
 Then the first (empty) line is discarded and the second and third line are interpreted as IPv4 addresses,
 where the whitespace is discarded.
 
+For CNAME synthesis the same happens, but the string is interpreted as a domain name. For TXT each line is a
+single TXT record, where each field is a single TXT field element.
+
 ## Template Data and Functions
 
-When the template is executed is will return a string, each value chopped up??
-
 The template is expanded according to [text/template](https://pkg.go.dev/text/template), to make it work in
-this context the following data types and function are make available:
+this context the following data types and functions are made available:
 
 A `Data` structure, defined as:
 
