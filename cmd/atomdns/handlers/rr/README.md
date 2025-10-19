@@ -28,6 +28,12 @@ rr {
 The `GOTMPL` RR shares a lot with the _template_ handler and the defined functions can be used in both. This
 document is written as an Internet-Draft.
 
+.# Abstract
+
+This document specifies a new resource record call GOTMPL. It allows to dynamically (by virtue of executing a
+Go text template) synthesis other resource records. This record allow for simple global software load
+balancerr (GSLB) like responses from a DNS server.
+
 ## Introduction
 
 The GOTMPL RR is used the synthesis RR(sets) in a dynamic matter, i.e. health checks can be performed against
@@ -80,6 +86,13 @@ representation as described in [@RFC3597], Section 5, MUST be used.
 
 The Template field is represented as a Go template, with no beginning or end quote. Whitespace is allowed and
 newlines are allowed when the Template field in surrounded in braces. Any internal braces MUST be escaped.
+
+#### GOTMPL RR Example
+
+In this example GOTMPL will synthesis two A RRs, one for each IP address that is returned via the `all`
+function.
+
+    example.org. 3600 IN GOTMPL A {{all "198.51.100.1" "198.51.100.2"}}
 
 ## Query Handling
 

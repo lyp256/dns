@@ -40,6 +40,12 @@ is 65281.
 The \fB\fCGOTMPL\fR RR shares a lot with the \fItemplate\fP handler and the defined functions can be used in both. This
 document is written as an Internet\-Draft.
 
+.SH "ABSTRACT"
+.PP
+This document specifies a new resource record call GOTMPL. It allows to dynamically (by virtue of executing a
+Go text template) synthesis other resource records. This record allow for simple global software load
+balancerr (GSLB) like responses from a DNS server.
+
 .SH "INTRODUCTION"
 .PP
 The GOTMPL RR is used the synthesis RR(sets) in a dynamic matter, i.e. health checks can be performed against
@@ -108,3 +114,5 @@ newlines are allowed when the Template field in surrounded in braces. Any intern
 .SH "QUERY HANDLING"
 .PP
 TODO
+
+.SH "TEMPLATE DATA AND FUNCTIONS"

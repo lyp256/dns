@@ -7,6 +7,9 @@ import (
 )
 
 func TestExternalRR(t *testing.T) {
+	dns.TypeToRR[codepoint] = func() dns.RR { return new(GOTMPL) }
+	dns.TypeToString[codepoint] = "GOTMPL"
+	dns.StringToType["GOTMPL"] = codepoint
 	tmpl := `(
 {{$h := health "bla" "bliep" }}
 {{\(print $h.Bla\)}}
