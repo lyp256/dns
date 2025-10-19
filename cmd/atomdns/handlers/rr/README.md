@@ -190,6 +190,15 @@ implemented.
   value returned is retrieved from the context of the query. More generally this function returns metadata
   that is externally defined.
 
-ifportup(portnum, addresses[, options])
-ifurlup(url, addresses[, options])
-ifurlextup(groups-of-address-url-pairs[, options])
+portup(portnum, addresses[, options])
+urlup(url, addresses[, options])
+urlextup(groups-of-address-url-pairs[, options])
+
+random(values)
+selfweighted(url, addresses[, options])
+randomsample(number, values)
+hashed(values)
+closest(addresses)
+all(values)
+hashed(values)
+pickwrandom(values)
