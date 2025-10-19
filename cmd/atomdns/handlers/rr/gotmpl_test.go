@@ -18,7 +18,6 @@ func TestGOTMPL(t *testing.T) {
 )
 `
 	g := &GOTMPL{Hdr: dns.Header{Name: "example.org.", Class: dns.ClassINET}, TypeCovered: dns.TypeA, Tmpl: tmpl}
-	// string presentation is OK, but we delete newlines, TODO(miek).
 
 	m := dns.NewMsg("gotmpl.example.org.", codepoint)
 	m.Answer = []dns.RR{g}
@@ -45,5 +44,11 @@ func TestExecuteGOTMPL(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	println(buf.String())
+	ips := parseA(buf)
+	if len(ips) != 2 {
+		t.Fatalf("expected 2 IPs, got %d", len(ips))
+	}
+	if ips[1].String() != "10.10.10.1" {
+		t.Fatalf("expected 10.10.10.1 for the 2nd IP, got %s", ips[1].String())
+	}
 }
