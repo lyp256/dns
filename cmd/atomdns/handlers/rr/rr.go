@@ -24,7 +24,7 @@ func rr(buf *bytes.Buffer, typ uint16) []dns.RR {
 			rrs[i] = &dns.A{A: ips[i]}
 		}
 	case dns.TypeAAAA:
-		ips := parseA(buf)
+		ips := parseAAAA(buf)
 		rrs = make([]dns.RR, len(ips))
 		for i := range ips {
 			rrs[i] = &dns.AAAA{AAAA: ips[i]}
