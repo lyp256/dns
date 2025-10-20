@@ -64,7 +64,7 @@ func main() {
 			continue
 		}
 
-		// Is this MX or MX_?
+		// Is this RR or RR_?
 		isHeaderless := strings.HasSuffix(rrname, "_")
 
 		// Remember RR names that end with "_"
@@ -95,7 +95,7 @@ func main() {
 		if i < lspecs { // edns0 types dont' even have Hdr.
 			if underscoreRRs[rrname] {
 				fmt.Fprintf(b, "\tHdr: rr.Hdr,\n")
-				fmt.Fprintf(b, "\tMX_: *rr.MX_.Clone(),\n")
+				fmt.Fprintf(b, "\t%s_: *rr.%s_.Clone(),\n", rrname, rrname)
 			} else {
 				if !isHeaderless {
 					fmt.Fprintf(b, "\trr.Hdr,\n")

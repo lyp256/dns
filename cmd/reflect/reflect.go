@@ -72,7 +72,7 @@ func reflect(ctx context.Context, w dns.ResponseWriter, r *dns.Msg) {
 	}
 
 	if dnsutil.Family(w) == 1 {
-		rr = &dns.A{Hdr: dns.Header{Name: dom, Class: dns.ClassINET}, A: a.To4()}
+		rr = &dns.A{Hdr: dns.Header{Name: dom, Class: dns.ClassINET}, A_: dns.A_{A: a.To4()}}
 	} else {
 		rr = &dns.AAAA{Hdr: dns.Header{Name: dom, Class: dns.ClassINET}, AAAA: a}
 	}

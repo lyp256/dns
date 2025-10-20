@@ -21,7 +21,10 @@ func (w *Whoami) HandlerFunc(_ dns.HandlerFunc) dns.HandlerFunc {
 
 		family := dnsutil.Family(w)
 		if family == 1 {
-			rr = &dns.A{Hdr: dns.Header{Name: r.Question[0].Header().Name, Class: dns.ClassINET}, A: net.ParseIP(dnsutil.RemoteIP(w)).To4()}
+			rr = &dns.A{
+				Hdr: dns.Header{Name: r.Question[0].Header().Name, Class: dns.ClassINET},
+				A_:  dns.A_{A: net.ParseIP(dnsutil.RemoteIP(w)).To4()},
+			}
 		} else {
 			rr = &dns.AAAA{Hdr: dns.Header{Name: r.Question[0].Header().Name, Class: dns.ClassINET}, AAAA: net.ParseIP(dnsutil.RemoteIP(w))}
 		}

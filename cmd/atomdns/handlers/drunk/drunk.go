@@ -38,7 +38,7 @@ func (d *Drunk) HandlerFunc(next dns.HandlerFunc) dns.HandlerFunc {
 
 		switch r.Question[0].(type) {
 		case *dns.A:
-			rr := &dns.A{Hdr: dns.Header{Name: r.Question[0].Header().Name, Class: dns.ClassINET}, A: net.ParseIP("192.0.2.53")}
+			rr := &dns.A{Hdr: dns.Header{Name: r.Question[0].Header().Name, Class: dns.ClassINET}, A_: dns.A_{A: net.ParseIP("192.0.2.53")}}
 			m.Answer = []dns.RR{rr}
 		case *dns.AAAA:
 			rr := &dns.AAAA{Hdr: dns.Header{Name: r.Question[0].Header().Name, Class: dns.ClassINET}, AAAA: net.ParseIP("2001:DB8::53")}

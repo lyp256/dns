@@ -669,13 +669,17 @@ func (rr *DNAME) String() string {
 }
 
 // A RR. See RFC 1035.
-type A struct {
-	Hdr Header
+type A_ struct {
 	A   net.IP `dns:"a"`
 }
+type A struct {
+	Hdr Header
+	A_
+}
 
-func (rr *A) String() string {
-	sb := sprintHeader(rr)
+func (rr *A_) String() string {
+	sb_ := builderPool.Get()
+	sb := &sb_
 	if rr.A == nil {
 		s := sb.String()
 		builderPool.Put(*sb)
@@ -683,6 +687,12 @@ func (rr *A) String() string {
 	}
 	sb.WriteString(rr.A.String())
 	s := sb.String()
+	builderPool.Put(*sb)
+	return s
+}
+func (rr *A) String() string {
+	sb := sprintHeader(rr)
+	s := sb.String() + rr.A_.String()
 	builderPool.Put(*sb)
 	return s
 }

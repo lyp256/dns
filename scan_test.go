@@ -21,9 +21,9 @@ func TestZoneParser(t *testing.T) {
 			"$generate",
 			"$ORIGIN example.org.\n$GENERATE 10-12 foo${2,3,d} IN A 127.0.0.$",
 			[]RR{
-				&A{Hdr: Header{Name: "foo012.example.org.", Class: ClassINET}, A: net.ParseIP("127.0.0.10")},
-				&A{Hdr: Header{Name: "foo013.example.org.", Class: ClassINET}, A: net.ParseIP("127.0.0.11")},
-				&A{Hdr: Header{Name: "foo014.example.org.", Class: ClassINET}, A: net.ParseIP("127.0.0.12")},
+				&A{Hdr: Header{Name: "foo012.example.org.", Class: ClassINET}, A_: A_{A: net.ParseIP("127.0.0.10")}},
+				&A{Hdr: Header{Name: "foo013.example.org.", Class: ClassINET}, A_: A_{A: net.ParseIP("127.0.0.11")}},
+				&A{Hdr: Header{Name: "foo014.example.org.", Class: ClassINET}, A_: A_{A: net.ParseIP("127.0.0.12")}},
 			},
 			nil,
 		},

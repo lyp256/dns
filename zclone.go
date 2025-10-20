@@ -219,10 +219,16 @@ func (rr *DNAME) Clone() RR {
 	}
 }
 
+func (rr *A_) Clone() *A_ {
+	return &A_{
+		rr.A,
+	}
+}
+
 func (rr *A) Clone() RR {
 	return &A{
-		rr.Hdr,
-		rr.A,
+		Hdr: rr.Hdr,
+		A_:  *rr.A_.Clone(),
 	}
 }
 

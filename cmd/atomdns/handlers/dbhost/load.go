@@ -43,7 +43,7 @@ func (d *Dbhost) Load() error {
 			if v6 {
 				n.RRs = append(n.RRs, &dns.AAAA{Hdr: dns.Header{Name: key, Class: dns.ClassINET, TTL: d.ttl}, AAAA: ip})
 			} else {
-				n.RRs = append(n.RRs, &dns.A{Hdr: dns.Header{Name: key, Class: dns.ClassINET, TTL: d.ttl}, A: ip})
+				n.RRs = append(n.RRs, &dns.A{Hdr: dns.Header{Name: key, Class: dns.ClassINET, TTL: d.ttl}, A_: dns.A_{A: ip}})
 			}
 			data[key] = n
 
