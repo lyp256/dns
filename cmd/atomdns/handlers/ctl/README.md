@@ -19,13 +19,15 @@ To summerize, several things must align before _ctl_ works:
 1. The atomdns server must be configured to support DOT - DNS over TCP, which requires TLS.
 2. The server must be authoritative for the atomdns.invalid zone.
 3. The `atomdns.invalid` znoe must have the _ctl_ handler configured.
+4. `metrics` must be enabled.
 
 ## Protocol
 
 The protocol is using DNS over TLS (DOT) and using a custom RR (the ATOM RR, see below) to communicate with atomdns
 server and displaying the responses.
 
-The request and reply are both covered by TSIG, for which the secrets must be disseminated beforehand.
+The request and reply are both covered by TSIG, for which the secret must be disseminated beforehand. The
+client can handle multiple different TSIG secret per set of atomdns servers.
 
 ## ATOM resource record
 
@@ -46,6 +48,11 @@ RequestReply
   the QR bit, this is considered a reply otherwise a request. RequestReply is free-form text that is
   interpreted in the server and client.
 
+## Data
+
+The data that is read from the atomdns are the metrics, without `metrics` in the _global_ handler, nothing
+will be read.
+
 # Syntax
 
 ```
@@ -63,6 +70,41 @@ Enable _ctl_ for this server.
 ```conffile
 atom.invalid {
     log
+    ctl {
+        key atomctl hmac-sha256 aGVsbG8K
+    }
+}
+```
+
+With the use of the _acl_ plugin access can be further restricted, i.e. a full config would look like
+
+```conffile
+{
+    root handlers
+    metrics
+    dns {
+        addr [::]:53
+    }
+    dot {
+        addr [::]:853
+    }
+    tls manual {
+        cert global/testdata/test_cert.pem global/testdata/test_key.pem
+    }
+}
+
+example.org {
+    log
+    dbfile dbfile/zone/testdata/db.example.org {
+        transfer
+    }
+}
+
+atom.invalid {
+    log
+    acl {
+        allow 192.168.0.0/16
+    }
     ctl {
         key atomctl hmac-sha256 aGVsbG8K
     }
