@@ -7,19 +7,21 @@ _ctl_ - control atomdns remotely
 With _ctl_ you can control atomdns server remotely via atomctl(1). Currently this interface is read-only, but
 in the future it will be extended so that you can also issue commands to a fleet of atomdns servers.
 
-atomdns servers are discovered the atomctl(1) via the NS records of a zone, it assumes all nameservers are
-atomdns servers and partake in the protocol, if some do not, they will be ignore as they are sending REFUSED
+atomdns servers are discovered by atomctl(1) via the NS records of a zone, it assumes all nameservers are
+atomdns servers and partake in the protocol, if some do not, they will be ignored as they are sending REFUSED
 or FORMERR to atomclt's requests.
 
-A server participating in _ctl_ must be authoritative for `atom.invalid`, and must enable _ctl_ has a handler
-in it's handler chain.
+A server participating in _ctl_ must be authoritative for `atom.invalid`, and must enable _ctl_ as a handler
+in its handler chain.
 
-To summerize, several things must align before _ctl_ works:
+Further more, several (other) things must align before _ctl_ works:
 
 1. The atomdns server must be configured to support DOT - DNS over TCP, which requires TLS.
-2. The server must be authoritative for the atomdns.invalid zone.
-3. The `atomdns.invalid` znoe must have the _ctl_ handler configured.
-4. `metrics` must be enabled.
+2. The server must be authoritative for the `atomdns.invalid` (this is a bit similar to catalog zones) zone.
+3. The `atomdns.invalid` zone must have the _ctl_ handler configured.
+4. `metrics` must be enabled to be able to fetch the data.
+5. Optionally, but highly recommended is to configure TSIG.
+6. Also optionally, use the _acl_ handler to limit access.
 
 ## Protocol
 
@@ -62,11 +64,11 @@ ctl {
 ```
 
 - Where `key` is the TSIG specification. The **SECRET** must be base64 encoded. This is similar to the
-  transfer configuration for in the _dbfile_ handler.
+  transfer configuration for in the _dbfile_ handler. This configuration is recommended, but optional.
 
 # Examples
 
-Enable _ctl_ for this server.
+Enable _ctl_ for this server with TSIG.
 
 ```conffile
 atom.invalid {
@@ -77,7 +79,7 @@ atom.invalid {
 }
 ```
 
-With the use of the _acl_ plugin access can be further restricted, i.e. a full config would look like
+With the use of the _acl_ plugin access can be further restricted, i.e. a full configuration would look like:
 
 ```conffile
 {

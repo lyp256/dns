@@ -8,6 +8,7 @@ import (
 	"codeberg.org/miekg/dns/cmd/atomdns/handlers/as112"
 	"codeberg.org/miekg/dns/cmd/atomdns/handlers/chaos"
 	"codeberg.org/miekg/dns/cmd/atomdns/handlers/cookie"
+	"codeberg.org/miekg/dns/cmd/atomdns/handlers/ctl"
 	"codeberg.org/miekg/dns/cmd/atomdns/handlers/dbfile"
 	"codeberg.org/miekg/dns/cmd/atomdns/handlers/dbhost"
 	"codeberg.org/miekg/dns/cmd/atomdns/handlers/dbsqlite"
@@ -31,6 +32,7 @@ var StringToHandler = map[string]func() Handler{
 	"as112":    func() Handler { return new(as112.As112) },
 	"chaos":    func() Handler { return new(chaos.Chaos) },
 	"cookie":   func() Handler { return new(cookie.Cookie) },
+	"ctl":      func() Handler { return new(ctl.Ctl) },
 	"dbfile":   func() Handler { return new(dbfile.Dbfile) },
 	"dbhost":   func() Handler { return new(dbhost.Dbhost) },
 	"dbsqlite": func() Handler { return new(dbsqlite.Dbsqlite) },
