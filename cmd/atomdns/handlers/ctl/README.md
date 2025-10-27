@@ -79,23 +79,9 @@ atom.invalid {
 }
 ```
 
-With the use of the _acl_ plugin access can be further restricted, i.e. a full configuration would look like:
+With the use of the _acl_ plugin access can be further restricted, i.e. a configuration would look like:
 
 ```conffile
-{
-    root handlers
-    metrics
-    dns {
-        addr [::]:53
-    }
-    dot {
-        addr [::]:853
-    }
-    tls manual {
-        cert global/testdata/test_cert.pem global/testdata/test_key.pem
-    }
-}
-
 example.org {
     log
     dbfile dbfile/zone/testdata/db.example.org {
@@ -113,3 +99,5 @@ atom.invalid {
     }
 }
 ```
+
+Where the _global_ handler needs a `dot`, `tls` and `metrics` section.
