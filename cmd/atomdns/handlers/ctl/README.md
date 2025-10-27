@@ -14,12 +14,18 @@ or FORMERR to atomclt's requests.
 A server participating in _ctl_ must be authoritative for `atom.invalid`, and must enable _ctl_ has a handler
 in it's handler chain.
 
+To summerize, several things must align before _ctl_ works:
+
+1. The atomdns server must be configured to support DOT - DNS over TCP, which requires TLS.
+2. The server must be authoritative for the atomdns.invalid zone.
+3. The `atomdns.invalid` znoe must have the _ctl_ handler configured.
+
 ## Protocol
 
 The protocol is using DNS over TLS (DOT) and using a custom RR (the ATOM RR, see below) to communicate with atomdns
 server and displaying the responses.
 
-The request and reply are both coverered by TSIG, for which the secrets must be disseminated before hand.
+The request and reply are both covered by TSIG, for which the secrets must be disseminated beforehand.
 
 ## ATOM resource record
 
@@ -37,14 +43,18 @@ Target
 
 RequestReply
 : RequestReply contains either the request or the reply. This interpreted as UTF-8 text. When the request has
-  the QR bit, this is considered a reply other wise a request. RequestReply is free-form text that is
+  the QR bit, this is considered a reply otherwise a request. RequestReply is free-form text that is
   interpreted in the server and client.
 
 # Syntax
 
 ```
-ctl
+ctl {
+    key NAME ALGORITHM SECRET
+}
 ```
+- Where  `key` is the TSIG specification. The **SECRET** must be base64 encoded. This is similar to the
+  transfer configuration for in the _dbfile_ handler.
 
 # Examples
 
@@ -53,6 +63,8 @@ Enable _ctl_ for this server.
 ```conffile
 atom.invalid {
     log
-    ctl
+    ctl {
+        key atomctl hmac-sha256 aGVsbG8K
+    }
 }
 ```
