@@ -41,17 +41,17 @@ operation: `LIST` with value 1.
 
 Target
 : Target is a domain name that allows specifying a single server for the request.
-  The root zone (`.`) is a wildcard for all servers.
+The root zone (`.`) is a wildcard for all servers.
 
 RequestReply
 : RequestReply contains either the request or the reply. This interpreted as UTF-8 text. When the request has
-  the QR bit, this is considered a reply otherwise a request. RequestReply is free-form text that is
-  interpreted in the server and client.
+the QR bit, this is considered a reply otherwise a request. RequestReply is free-form text that is
+interpreted in the server and client.
 
 ## Data
 
-The data that is read from the atomdns are the metrics, without `metrics` in the _global_ handler, nothing
-will be read.
+The data that is read from the atomdns are the metrics, without `metrics` in the _global_ handler, there is
+nothing to be read.
 
 # Syntax
 
@@ -60,7 +60,8 @@ ctl {
     key NAME ALGORITHM SECRET
 }
 ```
-- Where  `key` is the TSIG specification. The **SECRET** must be base64 encoded. This is similar to the
+
+- Where `key` is the TSIG specification. The **SECRET** must be base64 encoded. This is similar to the
   transfer configuration for in the _dbfile_ handler.
 
 # Examples
