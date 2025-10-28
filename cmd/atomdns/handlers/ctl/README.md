@@ -42,13 +42,12 @@ Operation
 operation: `LIST` with value 1.
 
 Target
-: Target is a domain name that allows specifying a single server for the request.
-The root zone (`.`) is a wildcard for all servers.
+: Target is a domain name that allows specifying a single server for the request. The root zone (`.`) is a wildcard for all servers.
 
 RequestReply
 : RequestReply contains either the request or the reply. This interpreted as UTF-8 text. When the request has
 the QR bit, this is considered a reply otherwise a request. RequestReply is free-form text that is
-interpreted in the server and client.
+formatted as JSON.
 
 ## Data
 
