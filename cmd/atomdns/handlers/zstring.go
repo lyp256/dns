@@ -13,6 +13,7 @@ import (
 	"codeberg.org/miekg/dns/cmd/atomdns/handlers/dbsqlite"
 	"codeberg.org/miekg/dns/cmd/atomdns/handlers/drunk"
 	"codeberg.org/miekg/dns/cmd/atomdns/handlers/geoip"
+	"codeberg.org/miekg/dns/cmd/atomdns/handlers/localroot"
 	"codeberg.org/miekg/dns/cmd/atomdns/handlers/log"
 	"codeberg.org/miekg/dns/cmd/atomdns/handlers/metrics"
 	"codeberg.org/miekg/dns/cmd/atomdns/handlers/msgcache"
@@ -26,23 +27,24 @@ import (
 
 // StringToHandler is a map of strings to a handler creation function.
 var StringToHandler = map[string]func() Handler{
-	"acl":      func() Handler { return new(acl.Acl) },
-	"any":      func() Handler { return new(any.Any) },
-	"as112":    func() Handler { return new(as112.As112) },
-	"chaos":    func() Handler { return new(chaos.Chaos) },
-	"cookie":   func() Handler { return new(cookie.Cookie) },
-	"dbfile":   func() Handler { return new(dbfile.Dbfile) },
-	"dbhost":   func() Handler { return new(dbhost.Dbhost) },
-	"dbsqlite": func() Handler { return new(dbsqlite.Dbsqlite) },
-	"drunk":    func() Handler { return new(drunk.Drunk) },
-	"geoip":    func() Handler { return new(geoip.Geoip) },
-	"log":      func() Handler { return new(log.Log) },
-	"metrics":  func() Handler { return new(metrics.Metrics) },
-	"msgcache": func() Handler { return new(msgcache.Msgcache) },
-	"nsid":     func() Handler { return new(nsid.Nsid) },
-	"refuse":   func() Handler { return new(refuse.Refuse) },
-	"sign":     func() Handler { return new(sign.Sign) },
-	"template": func() Handler { return new(template.Template) },
-	"unpack":   func() Handler { return new(unpack.Unpack) },
-	"whoami":   func() Handler { return new(whoami.Whoami) },
+	"acl":       func() Handler { return new(acl.Acl) },
+	"any":       func() Handler { return new(any.Any) },
+	"as112":     func() Handler { return new(as112.As112) },
+	"chaos":     func() Handler { return new(chaos.Chaos) },
+	"cookie":    func() Handler { return new(cookie.Cookie) },
+	"dbfile":    func() Handler { return new(dbfile.Dbfile) },
+	"dbhost":    func() Handler { return new(dbhost.Dbhost) },
+	"dbsqlite":  func() Handler { return new(dbsqlite.Dbsqlite) },
+	"drunk":     func() Handler { return new(drunk.Drunk) },
+	"geoip":     func() Handler { return new(geoip.Geoip) },
+	"localroot": func() Handler { return new(localroot.Localroot) },
+	"log":       func() Handler { return new(log.Log) },
+	"metrics":   func() Handler { return new(metrics.Metrics) },
+	"msgcache":  func() Handler { return new(msgcache.Msgcache) },
+	"nsid":      func() Handler { return new(nsid.Nsid) },
+	"refuse":    func() Handler { return new(refuse.Refuse) },
+	"sign":      func() Handler { return new(sign.Sign) },
+	"template":  func() Handler { return new(template.Template) },
+	"unpack":    func() Handler { return new(unpack.Unpack) },
+	"whoami":    func() Handler { return new(whoami.Whoami) },
 }
