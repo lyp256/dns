@@ -1,0 +1,40 @@
+# Name
+
+_localroot_ - serve the root zone
+
+# Description
+
+_localroot_ is used to serve a local copy of the root (`.`) zone, see RFC 8806. For this an account at
+<https://localroot.isi.edu/> is required.
+
+On there you need to configure a TSIG key and a server, once that is done you can configure this handler, and
+serve the root zone (and a few other if so desired).
+
+By default the zones from the server block are fetched, you can specify `arpa.`, `root-servers.net` and of
+course `.`.
+
+The handler has a builtin set of upstream servers of the localroot project, you do not need (and can't
+specify) them in configuration.
+
+# Syntax
+
+```
+localroot {
+    key NAME ALGORITHM SECRET
+}
+```
+
+- The `key` specification is for TSIG signed transfers. The **SECRET** must be base64 encoded, see _dbfile_
+  transfer option for more documentation.
+
+# Example
+
+A example of running _localroot_ for the three zones.
+
+```conffile
+. arpa root-servers.net {
+    localroot {
+        key localroot333 hmac-sha256 c2VjcmV0Cg
+    }
+}
+```
