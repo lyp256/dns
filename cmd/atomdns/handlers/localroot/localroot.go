@@ -15,6 +15,9 @@ type Localroot struct {
 
 func (l *Localroot) HandlerFunc(next dns.HandlerFunc) dns.HandlerFunc {
 	return dns.HandlerFunc(func(ctx context.Context, w dns.ResponseWriter, r *dns.Msg) {
-		// ...
+		if r.Opcode == dns.OpcodeNotify {
+			l.HandlerFuncNotify(ctx, w, r)
+			return
+		}
 	})
 }

@@ -79,9 +79,9 @@ func (t *Transfer) SetupTransferTSIG(co *dnsserver.Controller) error {
 		return co.PropErr(fmt.Errorf("name %q is not a domain name", args[0]))
 	}
 	if !dnsutil.IsName(args[1]) {
-		return co.PropErr(fmt.Errorf("algorithm %s is not a domain name", args[0]))
+		return co.PropErr(fmt.Errorf("algorithm %q is not a domain name", args[0]))
 	}
 	t.TSIG = dns.NewTSIG(dnsutil.Canonical(args[0]), dnsutil.Canonical(args[1]), 0)
-	t.TSIGSecret = args[2]
+	t.TSIGSecret = args[2] // TODO(miek): check base64
 	return nil
 }

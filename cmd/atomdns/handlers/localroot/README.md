@@ -5,7 +5,9 @@ _localroot_ - serve the root zone
 # Description
 
 _localroot_ is used to serve a local copy of the root (`.`) zone, see RFC 8806. For this an account at
-<https://localroot.isi.edu/> is required, from where the zone(s) are transferred.
+<https://localroot.isi.edu/> is required, from where the zone(s) are transferred. Technically you can transfer
+the root zone from other servers, but "localroot" is the service that allows TSIG and is the official way of
+doing a local root.
 
 On there you need to configure a TSIG key and a server, once that is done you can configure this handler, and
 serve the root zone (and a few other if so desired).

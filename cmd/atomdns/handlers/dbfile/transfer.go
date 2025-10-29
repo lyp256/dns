@@ -44,6 +44,7 @@ func (d *Dbfile) TransferIn(origin string) error {
 	defer f.Close()
 	defer os.Remove(f.Name())
 
+	serial := uint32(0)
 	for _, ip := range d.From.IPs {
 		env, err := c.TransferIn(context.TODO(), m, "tcp", ip)
 		if err != nil {
@@ -56,7 +57,8 @@ func (d *Dbfile) TransferIn(origin string) error {
 				alog.Warn("Failed to transfer in", Err(err))
 			}
 			for _, rr := range e.Answer {
-				if _, ok := rr.(*dns.SOA); ok {
+				if s, ok := rr.(*dns.SOA); ok {
+					serial = s.Serial
 					soa++
 					if soa > 1 {
 						continue
@@ -69,7 +71,7 @@ func (d *Dbfile) TransferIn(origin string) error {
 		break
 	}
 	f.Close()
-	alog := log.With(slog.String("zone", origin), slog.String("path", filepath.Base(d.Path)))
+	alog := log.With(slog.String("zone", origin), slog.String("path", filepath.Base(d.Path)), slog.Uint64("serial", uint64(serial)))
 	alog.Info("Successful transfer in")
 	return os.Rename(f.Name(), d.Path)
 }
