@@ -101,7 +101,7 @@ func (l *Localroot) Setup(co *dnsserver.Controller) (err error) {
 
 			err := l.TransferIn(z.Origin())
 			if err != nil {
-				alog := log.With(slog.String("zone", z.Origin()), slog.String("file", filepath.Base(z.Path)))
+				alog := log.With(slog.String("zone", z.Origin()), slog.String("file", filepath.Base(l.File(key))))
 				alog.Error("Failed to transfer", Err(err))
 			}
 			break

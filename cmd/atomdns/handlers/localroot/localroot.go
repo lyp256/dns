@@ -42,3 +42,15 @@ func (l *Localroot) Zone(origin string) *zone.Zone {
 	}
 	return nil
 }
+
+func (l *Localroot) File(origin string) string {
+	switch origin {
+	case ".":
+		return "_.transferred"
+	case "arpa.":
+		return "arpa.transferred"
+	case "root-servers.net.":
+		return "root-servers.net.transferred"
+	}
+	return ""
+}
