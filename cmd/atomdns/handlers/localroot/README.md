@@ -27,7 +27,7 @@ localroot {
 ```
 
 - The `key` specification is for TSIG signed transfers. The **SECRET** must be base64 encoded, see _dbfile_
-  transfer option for more documentation.
+  transfer option for more documentation. This is required configuration.
 
 # Example
 

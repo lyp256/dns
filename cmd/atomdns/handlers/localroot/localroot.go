@@ -8,7 +8,7 @@ import (
 )
 
 type Localroot struct {
-	Path string
+	Path []string
 
 	From *dbfile.Transfer
 }
