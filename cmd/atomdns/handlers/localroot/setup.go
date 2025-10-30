@@ -1,8 +1,10 @@
 package localroot
 
 import (
+	"context"
 	"errors"
 	"log/slog"
+	"maps"
 	"os"
 	"path/filepath"
 
@@ -26,6 +28,8 @@ var LocalrootFrom = []string{
 func (l *Localroot) Setup(co *dnsserver.Controller) (err error) {
 	l.From = &dbfile.Transfer{}
 	l.Directory = co.Global.Root
+	l.ctx, l.cancel = context.WithCancel(context.Background())
+
 	for co.NextBlock(0) {
 		switch co.Val() {
 		case "key":
@@ -36,8 +40,8 @@ func (l *Localroot) Setup(co *dnsserver.Controller) (err error) {
 			if !co.Next() {
 				return co.ArgErr()
 			}
-			s.Directory = co.Path()
-			if err := os.MkdirAll(s.Directory, 0750); err != nil {
+			l.Directory = co.Path()
+			if err := os.MkdirAll(l.Directory, 0750); err != nil {
 				return err
 			}
 		default:
@@ -47,28 +51,27 @@ func (l *Localroot) Setup(co *dnsserver.Controller) (err error) {
 	if l.From.TSIGSecret == "" {
 		return co.Err("TSIG configuration is required")
 	}
-	l.From.IPs = LocalrootFrom
 
+	l.From.IPs = LocalrootFrom
 	for _, z := range co.Keys() {
 		switch dnsutil.Canonical(z) {
 		case ".":
-			l.ZoneRoot = zone.New(z, filepath.Join(l.Directory, "_.transferred"))
-			l.Zones = append(l.Zones, ".")
+			fallthrough
 		case "arpa.":
-			l.ZoneArpa = zone.New(z, filepath.Join(l.Directory, "arpa.transferred"))
-			l.Zones = append(l.Zones, "arpa.")
+			fallthrough
 		case "root-servers.net.":
-			l.ZoneNet = zone.New(z, filepath.Join(l.Directory, "root-servers.net.transferred"))
-			l.Zones = append(l.Zones, "root-servers.net.")
+			l.Zones[dnsutil.Canonical(z)] = zone.New(z, filepath.Join(l.Directory, l.File(z)))
 		default:
 			return co.Errf("localroot can not be authoritative for: %s", z)
 		}
 	}
 	co.OnStartup(func() error {
 		log.Info("Startup", "reload", filepath.Base(l.Directory))
-		for _, key := range l.Zones {
-			z := l.Zone(key)
-			alog := log.With(slog.String("zone", z.Origin()), slog.String("path", filepath.Base(z.Path)))
+		l.RLock()
+		zones := maps.Values(l.Zones)
+		l.RUnlock()
+		for z := range zones {
+			alog := log.With(slog.String("zone", z.Origin()), slog.String("file", filepath.Base(z.Path)))
 			_, err := os.Stat(z.Path)
 			if errors.Is(err, os.ErrNotExist) {
 				alog.Warn("Waiting for zone to appear")
@@ -81,8 +84,10 @@ func (l *Localroot) Setup(co *dnsserver.Controller) (err error) {
 		return l.Reload()
 	})
 	co.OnStartup(func() error {
-		for _, key := range l.Zones {
-			z := l.Zone(key)
+		l.RLock()
+		zones := maps.Values(l.Zones)
+		l.RUnlock()
+		for z := range zones {
 			log.Info("Startup", "retransfer", z.Origin(), "file", filepath.Base(z.Path))
 
 			apex := z.Apex()
@@ -101,12 +106,23 @@ func (l *Localroot) Setup(co *dnsserver.Controller) (err error) {
 
 			err := l.TransferIn(z.Origin())
 			if err != nil {
-				alog := log.With(slog.String("zone", z.Origin()), slog.String("file", filepath.Base(l.File(key))))
+				alog := log.With(slog.String("zone", z.Origin()), slog.String("file", filepath.Base(z.Path)))
 				alog.Error("Failed to transfer", Err(err))
 			}
 			break
 		}
 		return l.Retransfer()
+	})
+
+	co.OnShutdown(func() error {
+		log.Info("Shutdown", "reload", filepath.Base(l.Directory))
+		l.cancel()
+		return nil
+	})
+	co.OnShutdown(func() error {
+		log.Info("Shutdown", "retransfer", filepath.Base(l.Directory))
+		l.cancel()
+		return nil
 	})
 
 	return nil

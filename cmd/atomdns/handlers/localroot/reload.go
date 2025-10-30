@@ -38,10 +38,9 @@ func (l *Localroot) Reload() error {
 					fallthrough
 				case event.Has(fsnotify.Rename):
 
-					// check which zone needs reloading. Need RLOCK! But we also Lock later, this might clash...
-					d.RLock()
-					zones := maps.Values(d.Zones)
-					d.RUnlock()
+					l.RLock()
+					zones := maps.Values(l.Zones)
+					l.RUnlock()
 					for z := range zones {
 						if z.Path == path.Clean(event.Name) {
 							alog := log.With(slog.String("zone", z.Origin()), slog.String("path", filepath.Base(event.Name)))
@@ -50,12 +49,11 @@ func (l *Localroot) Reload() error {
 								alog.Error("Failed to reload", Err(err))
 								continue
 							}
-							d.Lock()
-							d.Zones[z.Origin()] = z1
-							d.Unlock()
+							l.Lock()
+							l.Zones[z.Origin()] = z1
+							l.Unlock()
 
 							alog.Info("Successful reload")
-							go d.To.Notify(z.Origin())
 							break
 						}
 					}
@@ -66,14 +64,14 @@ func (l *Localroot) Reload() error {
 					continue
 				}
 				log.Debug("Zone watch event error", Err(err))
-			case <-d.ctx.Done():
+			case <-l.ctx.Done():
 				watcher.Close()
 				return
 			}
 		}
 	}()
 
-	for _, z := range d.Zones {
+	for _, z := range l.Zones {
 		watcher.Add(filepath.Dir(z.Path))
 	}
 	return nil

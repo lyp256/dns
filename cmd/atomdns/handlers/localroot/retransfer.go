@@ -2,6 +2,7 @@ package localroot
 
 import (
 	"log/slog"
+	"maps"
 	"path/filepath"
 	"time"
 
@@ -15,22 +16,27 @@ func (l *Localroot) Retransfer() error {
 		for {
 			select {
 			case <-ticker.C:
-				serial := uint32(0)
-				for _, rr := range apex.RRs {
-					if s, ok := rr.(*dns.SOA); ok {
-						serial = s.Serial
-						break
+				l.RLock()
+				zones := maps.Values(l.Zones)
+				l.RUnlock()
+				for z := range zones {
+					apex := z.Apex()
+					serial := uint32(0)
+					for _, rr := range apex.RRs {
+						if s, ok := rr.(*dns.SOA); ok {
+							serial = s.Serial
+							break
+						}
 					}
-				}
-				if !l.From.AvailableFrom(z1.Origin(), serial) {
-					continue
-				}
+					if !l.From.AvailableFrom(z.Origin(), serial) {
+						continue
+					}
 
-				err := l.TransferIn(z1.Origin())
-				if err != nil {
-					alog := log.With(slog.String("zone", z1.Origin()), slog.String("path", filepath.Base(l.Directory)))
-					alog.Error("Failed to transfer", Err(err))
-					continue
+					err := l.TransferIn(z.Origin())
+					if err != nil {
+						alog := log.With(slog.String("zone", z.Origin()), slog.String("path", filepath.Base(l.Directory)))
+						alog.Error("Failed to transfer", Err(err))
+					}
 				}
 			case <-l.ctx.Done():
 				return

@@ -2,6 +2,7 @@ package localroot
 
 import (
 	"context"
+	"sync"
 
 	"codeberg.org/miekg/dns"
 	"codeberg.org/miekg/dns/cmd/atomdns/handlers/dbfile"
@@ -10,16 +11,14 @@ import (
 
 type Localroot struct {
 	Directory string
-	Zones     []string
 
-	ZoneRoot *zone.Zone // . zone
-	ZoneArpa *zone.Zone // arpa zone
-	ZoneNet  *zone.Zone // root-servers.net zone
-
-	From *dbfile.Transfer
+	Zones        map[string]*zone.Zone
+	sync.RWMutex // protects Zones
 
 	ctx    context.Context
 	cancel context.CancelFunc
+
+	From *dbfile.Transfer
 }
 
 func (l *Localroot) HandlerFunc(next dns.HandlerFunc) dns.HandlerFunc {
@@ -32,15 +31,10 @@ func (l *Localroot) HandlerFunc(next dns.HandlerFunc) dns.HandlerFunc {
 }
 
 func (l *Localroot) Zone(origin string) *zone.Zone {
-	switch origin {
-	case ".":
-		return l.ZoneRoot
-	case "arpa.":
-		return l.ZoneArpa
-	case "root-servers.net.":
-		return l.ZoneNet
-	}
-	return nil
+	l.RLock()
+	z := l.Zones[origin]
+	l.RUnlock()
+	return z
 }
 
 func (l *Localroot) File(origin string) string {

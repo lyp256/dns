@@ -50,5 +50,5 @@ func (l *Localroot) TransferIn(origin string) error {
 	f.Close()
 	alog := log.With(slog.String("zone", origin), slog.String("path", filepath.Base(l.Directory)), slog.Uint64("serial", uint64(serial)))
 	alog.Info("Successful transfer in")
-	return os.Rename(f.Name(), l.Directory)
+	return os.Rename(f.Name(), filepath.Join(l.Directory, l.File(origin)))
 }
