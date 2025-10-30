@@ -23,11 +23,14 @@ specify) them in configuration.
 ```
 localroot {
     key NAME ALGORITHM SECRET
+    directory DIRECTORY
 }
 ```
 
 - The `key` specification is for TSIG signed transfers. The **SECRET** must be base64 encoded, see _dbfile_
   transfer option for more documentation. This is required configuration.
+- **DIRECTORY** specifies where to write the transferred zone files. If not specified the directory is the
+  the **ROOT** directory from _global_. If the path is relative, the global _root_ will be prepended.
 
 # Example
 
