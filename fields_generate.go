@@ -1,6 +1,6 @@
 //go:build ignore
 
-// clone_generate generates zdeepcopy.go which houses all the Clone methods.
+// fields_generate generates zfields.go which houses all the Fields methods.
 
 package main
 
@@ -31,7 +31,7 @@ import (
 
 `
 
-const out = "zclone.go"
+const out = "zfields.go"
 
 func main() {
 	flag.Parse()
@@ -76,6 +76,7 @@ func main() {
 
 		fmt.Fprintf(b, "\treturn func(yield func(any) bool) {\n")
 
+		p := func() { fmt.Fprintf(b, "\treturn\n}\n") }
 		o := func(fieldname string) {
 			fmt.Fprintf(b, "if !yield(rr.%s) {\nreturn\n}\n", fieldname)
 		}
@@ -87,10 +88,10 @@ func main() {
 			if fieldname == "Hdr" {
 				continue
 			}
-
 			o(fieldname)
-
+			p = func() {}
 		}
+		p()
 		fmt.Fprintf(b, "}\n")
 	}
 
