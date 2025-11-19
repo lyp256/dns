@@ -127,15 +127,15 @@ func StructTypeSpecs(file string) ([]*ast.TypeSpec, error) {
 }
 
 func Write(b *bytes.Buffer, out string) {
+	if *FlagDebug {
+		fmt.Print(b.String())
+		return
+	}
+
 	formatted, err := format.Source(b.Bytes())
 	if err != nil {
 		b.WriteTo(os.Stderr)
-		log.Fatalf("Failed to generate %s: %v", out, err)
-	}
-
-	if *FlagDebug {
-		fmt.Print(string(formatted))
-		return
+		log.Fatalf("Failed to format %s: %v", out, err)
 	}
 
 	if err := os.WriteFile(out, formatted, 0640); err != nil {

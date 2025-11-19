@@ -24,9 +24,7 @@ var hdr = `
 package dns
 
 import (
-	"slices"
-    "codeberg.org/miekg/dns/svcb"
-    "codeberg.org/miekg/dns/deleg"
+	"iter"
 )
 
 `
@@ -76,10 +74,8 @@ func main() {
 
 		fmt.Fprintf(b, "\treturn func(yield func(any) bool) {\n")
 
-		p := func() { fmt.Fprintf(b, "\treturn\n}\n") }
-		o := func(fieldname string) {
-			fmt.Fprintf(b, "if !yield(rr.%s) {\nreturn\n}\n", fieldname)
-		}
+		p := func() { fmt.Fprintf(b, "\treturn\n") }
+		o := func(fieldname string) { fmt.Fprintf(b, "if !yield(rr.%s) {\nreturn\n}\n", fieldname) }
 		for _, field := range strct.Fields.List {
 			if len(field.Names) == 0 {
 				continue
@@ -92,6 +88,7 @@ func main() {
 			p = func() {}
 		}
 		p()
+		fmt.Fprintf(b, "}\n")
 		fmt.Fprintf(b, "}\n")
 	}
 
