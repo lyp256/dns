@@ -4,21 +4,39 @@ package dns
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"net"
+	"sync"
 	"time"
 )
 
+const (
+	pendingSize = 100
+)
+
 // A Client is a DNS client. It is safe to use a client from multiple goroutines.
+type PendingMsg struct {
+	*Msg
+	sent time.Time
+	cb   cbfunc
+}
+type PTable = map[uint16]*PendingMsg
 type Client struct {
 	*Transport // If Transport is nil it gets a [NewDefaultTransport].
-
-	*Transfer // If a transfer is attempted, this holds the optional signing settings.
+	*Transfer  // If a transfer is attempted, this holds the optional signing settings.
+	pending    PTable
+	sync.Mutex
+	conn net.Conn
 }
 
 // NewClient returns a client with the transport set to [NewDefaultTransport].
 func NewClient() *Client {
 	return &Client{Transport: NewDefaultTransport()}
+}
+
+func WithConn(conn net.Conn) *Client {
+	return &Client{Transport: NewDefaultTransport(), pending: make(PTable, pendingSize), conn: conn}
 }
 
 // Exchange performs a synchronous query over "network". It sends the message m to the address
@@ -57,16 +75,57 @@ func (c *Client) Exchange(ctx context.Context, m *Msg, network, address string) 
 		c.Transport = NewDefaultTransport()
 	}
 
-	conn, err := c.Transport.dial(ctx, network, address)
+	c.conn, err = c.Transport.dial(ctx, network, address)
 	if err != nil {
 		return nil, 0, err
 	}
-	defer conn.Close()
-	return c.ExchangeWithConn(ctx, m, conn)
+	defer c.conn.Close()
+	return c.ExchangeWithConn(ctx, m)
+}
+
+type cbfunc func(ctx context.Context, sent, recv *Msg, rtt time.Duration, err error)
+
+func (c *Client) ExchangeCb(ctx context.Context, m *Msg, cb cbfunc) error {
+	if len(m.Data) == 0 {
+		if err := m.Pack(); err != nil {
+			return err
+		}
+	}
+	remote := &response{conn: c.conn} // for Session() call in msg.go#L926
+	if _, err := io.Copy(remote, m); err != nil {
+		return err
+	}
+	c.Lock()
+	c.pending[m.ID] = &PendingMsg{Msg: m, sent: time.Now(), cb: cb}
+	c.Unlock()
+	var r = new(Msg)
+	if len(r.Data) < int(m.UDPSize) {
+		r.Data = append(r.Data, make([]byte, (int(m.UDPSize)-len(r.Data)))...)
+	}
+	if len(r.Data) < MinMsgSize {
+		r.Data = append(r.Data, make([]byte, MinMsgSize-len(r.Data))...)
+	}
+	if _, err := io.Copy(r, c.conn); err != nil {
+		return err
+	}
+	var err error
+	if err = r.Unpack(); err != nil {
+		return err
+	}
+	c.Lock()
+	m2, ok := c.pending[r.ID]
+	c.Unlock()
+	if !ok {
+		return fmt.Errorf("Msg ID not found: %d", r.ID)
+	}
+	delete(c.pending, r.ID)
+	m2.cb(ctx, m2.Msg, r, time.Since(m2.sent), nil)
+	return nil
 }
 
 // ExchangeWithConn behaves like [client.Exchange], but with a supplied connection.
-func (c *Client) ExchangeWithConn(ctx context.Context, m *Msg, conn net.Conn) (r *Msg, rtt time.Duration, err error) {
+// Bugs: does not handle out-of-order responses.
+func (c *Client) ExchangeWithConn(ctx context.Context, m *Msg) (r *Msg, rtt time.Duration, err error) {
 	if len(m.Data) == 0 {
 		if err := m.Pack(); err != nil {
 			return nil, 0, err
@@ -74,15 +133,14 @@ func (c *Client) ExchangeWithConn(ctx context.Context, m *Msg, conn net.Conn) (r
 	}
 
 	t := time.Now()
-	remote := &response{conn: conn} // for Session() call in msg.go#L926
+	remote := &response{conn: c.conn} // for Session() call in msg.go#L926
 	if _, err := io.Copy(remote, m); err != nil {
 		return nil, time.Since(t), err
 	}
-
+	// record pending
 	if err := ctx.Err(); err != nil {
 		return nil, time.Since(t), err
 	}
-
 	r = new(Msg)
 	r.Data = m.Data
 	if len(r.Data) < int(m.UDPSize) {
@@ -92,8 +150,8 @@ func (c *Client) ExchangeWithConn(ctx context.Context, m *Msg, conn net.Conn) (r
 		r.Data = append(r.Data, make([]byte, MinMsgSize-len(r.Data))...)
 	}
 
-	conn.SetReadDeadline(time.Now().Add(c.ReadTimeout))
-	if _, err := io.Copy(r, conn); err != nil {
+	c.conn.SetReadDeadline(time.Now().Add(c.ReadTimeout))
+	if _, err := io.Copy(r, c.conn); err != nil {
 		return nil, time.Since(t), err
 	}
 

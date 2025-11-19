@@ -23,13 +23,12 @@ import (
 var ID = id
 
 // id returns a 16 bits random number to be used as a message id. The random provided should be good enough.
-func id() uint16 {
-	var output uint16
+func id() (output uint16) {
 	err := binary.Read(rand.Reader, binary.BigEndian, &output)
 	if err != nil {
 		panic("dns: reading random ID failed: " + err.Error())
 	}
-	return output
+	return
 }
 
 // ClassToString is a maps Classes to strings for each CLASS wire type.
