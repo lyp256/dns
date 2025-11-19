@@ -13,11 +13,13 @@ func (rr *NULL) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *NXNAME) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		return
 	}
 }
+
 func (rr *CNAME) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.Target) {
@@ -25,6 +27,7 @@ func (rr *CNAME) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *HINFO) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.Cpu) {
@@ -35,6 +38,7 @@ func (rr *HINFO) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *MB) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.Mb) {
@@ -42,6 +46,7 @@ func (rr *MB) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *MG) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.Mg) {
@@ -49,6 +54,7 @@ func (rr *MG) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *MINFO) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.Rmail) {
@@ -59,6 +65,7 @@ func (rr *MINFO) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *MR) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.Mr) {
@@ -66,6 +73,7 @@ func (rr *MR) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *MF) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.Mf) {
@@ -73,6 +81,7 @@ func (rr *MF) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *MD) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.Md) {
@@ -80,6 +89,7 @@ func (rr *MD) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *MX) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.Preference) {
@@ -90,6 +100,7 @@ func (rr *MX) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *AFSDB) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.Subtype) {
@@ -100,6 +111,7 @@ func (rr *AFSDB) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *X25) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.PSDNAddress) {
@@ -107,6 +119,7 @@ func (rr *X25) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *ISDN) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.Address) {
@@ -117,6 +130,7 @@ func (rr *ISDN) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *RT) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.Preference) {
@@ -127,6 +141,7 @@ func (rr *RT) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *NS) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.Ns) {
@@ -134,6 +149,7 @@ func (rr *NS) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *PTR) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.Ptr) {
@@ -141,6 +157,7 @@ func (rr *PTR) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *RP) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.Mbox) {
@@ -151,6 +168,7 @@ func (rr *RP) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *SOA) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.Ns) {
@@ -176,6 +194,7 @@ func (rr *SOA) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *TXT) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.Txt) {
@@ -183,6 +202,7 @@ func (rr *TXT) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *SPF) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.Txt) {
@@ -190,6 +210,7 @@ func (rr *SPF) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *AVC) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.Txt) {
@@ -197,6 +218,7 @@ func (rr *AVC) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *SRV) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.Priority) {
@@ -213,6 +235,7 @@ func (rr *SRV) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *NAPTR) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.Order) {
@@ -235,6 +258,7 @@ func (rr *NAPTR) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *CERT) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.Type) {
@@ -251,6 +275,7 @@ func (rr *CERT) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *DNAME) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.Target) {
@@ -258,6 +283,7 @@ func (rr *DNAME) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *A) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.A) {
@@ -265,6 +291,7 @@ func (rr *A) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *AAAA) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.AAAA) {
@@ -272,6 +299,7 @@ func (rr *AAAA) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *PX) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.Preference) {
@@ -285,6 +313,7 @@ func (rr *PX) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *GPOS) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.Longitude) {
@@ -298,6 +327,7 @@ func (rr *GPOS) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *LOC) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.Version) {
@@ -323,9 +353,11 @@ func (rr *LOC) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *SIG) Fields() iter.Seq[any] {
-	return *rr.RRSIG.Fields()
+	return rr.RRSIG.Fields()
 }
+
 func (rr *RRSIG) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.TypeCovered) {
@@ -357,9 +389,11 @@ func (rr *RRSIG) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *NXT) Fields() iter.Seq[any] {
-	return *rr.NSEC.Fields()
+	return rr.NSEC.Fields()
 }
+
 func (rr *NSEC) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.NextDomain) {
@@ -370,12 +404,15 @@ func (rr *NSEC) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *DLV) Fields() iter.Seq[any] {
-	return *rr.DS.Fields()
+	return rr.DS.Fields()
 }
+
 func (rr *CDS) Fields() iter.Seq[any] {
-	return *rr.DS.Fields()
+	return rr.DS.Fields()
 }
+
 func (rr *DS) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.KeyTag) {
@@ -392,6 +429,7 @@ func (rr *DS) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *KX) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.Preference) {
@@ -402,6 +440,7 @@ func (rr *KX) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *TA) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.KeyTag) {
@@ -418,6 +457,7 @@ func (rr *TA) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *TALINK) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.PreviousName) {
@@ -428,6 +468,7 @@ func (rr *TALINK) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *SSHFP) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.Algorithm) {
@@ -441,12 +482,15 @@ func (rr *SSHFP) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *KEY) Fields() iter.Seq[any] {
-	return *rr.DNSKEY.Fields()
+	return rr.DNSKEY.Fields()
 }
+
 func (rr *CDNSKEY) Fields() iter.Seq[any] {
-	return *rr.DNSKEY.Fields()
+	return rr.DNSKEY.Fields()
 }
+
 func (rr *DNSKEY) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.Flags) {
@@ -463,6 +507,7 @@ func (rr *DNSKEY) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *RKEY) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.Flags) {
@@ -479,6 +524,7 @@ func (rr *RKEY) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *NSAPPTR) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.Ptr) {
@@ -486,6 +532,7 @@ func (rr *NSAPPTR) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *NSEC3) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.Hash) {
@@ -514,6 +561,7 @@ func (rr *NSEC3) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *NSEC3PARAM) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.Hash) {
@@ -533,6 +581,7 @@ func (rr *NSEC3PARAM) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *TKEY) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.Algorithm) {
@@ -564,6 +613,7 @@ func (rr *TKEY) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *RFC3597) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.Rdata) {
@@ -571,6 +621,7 @@ func (rr *RFC3597) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *URI) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.Priority) {
@@ -584,6 +635,7 @@ func (rr *URI) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *DHCID) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.Digest) {
@@ -591,6 +643,7 @@ func (rr *DHCID) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *TLSA) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.Usage) {
@@ -607,6 +660,7 @@ func (rr *TLSA) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *SMIMEA) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.Usage) {
@@ -623,6 +677,7 @@ func (rr *SMIMEA) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *HIP) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.HitLength) {
@@ -645,6 +700,7 @@ func (rr *HIP) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *NINFO) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.ZSData) {
@@ -652,6 +708,7 @@ func (rr *NINFO) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *NID) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.Preference) {
@@ -662,6 +719,7 @@ func (rr *NID) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *L32) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.Preference) {
@@ -672,6 +730,7 @@ func (rr *L32) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *L64) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.Preference) {
@@ -682,6 +741,7 @@ func (rr *L64) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *LP) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.Preference) {
@@ -692,6 +752,7 @@ func (rr *LP) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *EUI48) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.Address) {
@@ -699,6 +760,7 @@ func (rr *EUI48) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *EUI64) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.Address) {
@@ -706,6 +768,7 @@ func (rr *EUI64) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *CAA) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.Flag) {
@@ -719,6 +782,7 @@ func (rr *CAA) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *UID) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.Uid) {
@@ -726,6 +790,7 @@ func (rr *UID) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *GID) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.Gid) {
@@ -733,6 +798,7 @@ func (rr *GID) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *UINFO) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.Uinfo) {
@@ -740,6 +806,7 @@ func (rr *UINFO) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *EID) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.Endpoint) {
@@ -747,6 +814,7 @@ func (rr *EID) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *NIMLOC) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.Locator) {
@@ -754,6 +822,7 @@ func (rr *NIMLOC) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *OPENPGPKEY) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.PublicKey) {
@@ -761,6 +830,7 @@ func (rr *OPENPGPKEY) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *CSYNC) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.Serial) {
@@ -774,6 +844,7 @@ func (rr *CSYNC) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *ZONEMD) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.Serial) {
@@ -790,6 +861,7 @@ func (rr *ZONEMD) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *OPT) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.Options) {
@@ -797,6 +869,7 @@ func (rr *OPT) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *RESINFO) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.Txt) {
@@ -804,6 +877,7 @@ func (rr *RESINFO) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *SVCB) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.Priority) {
@@ -817,9 +891,11 @@ func (rr *SVCB) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *HTTPS) Fields() iter.Seq[any] {
-	return *rr.SVCB.Fields()
+	return rr.SVCB.Fields()
 }
+
 func (rr *DELEG) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.Value) {
@@ -827,9 +903,11 @@ func (rr *DELEG) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *DELEGI) Fields() iter.Seq[any] {
-	return *rr.DELEG.Fields()
+	return rr.DELEG.Fields()
 }
+
 func (rr *DSYNC) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.Type) {
@@ -846,21 +924,25 @@ func (rr *DSYNC) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *ANY) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		return
 	}
 }
+
 func (rr *AXFR) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		return
 	}
 }
+
 func (rr *IXFR) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		return
 	}
 }
+
 func (rr *TSIG) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.Algorithm) {
@@ -892,6 +974,7 @@ func (rr *TSIG) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *LLQ) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.Version) {
@@ -911,6 +994,7 @@ func (rr *LLQ) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *REPORTING) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.AgentDomain) {
@@ -918,6 +1002,7 @@ func (rr *REPORTING) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *COOKIE) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.Cookie) {
@@ -925,6 +1010,7 @@ func (rr *COOKIE) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *NSID) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.Nsid) {
@@ -932,6 +1018,7 @@ func (rr *NSID) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *PADDING) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.Padding) {
@@ -939,6 +1026,7 @@ func (rr *PADDING) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *EXPIRE) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.Expire) {
@@ -946,6 +1034,7 @@ func (rr *EXPIRE) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *DAU) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.AlgCode) {
@@ -953,6 +1042,7 @@ func (rr *DAU) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *DHU) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.AlgCode) {
@@ -960,6 +1050,7 @@ func (rr *DHU) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *N3U) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.AlgCode) {
@@ -967,6 +1058,7 @@ func (rr *N3U) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *TCPKEEPALIVE) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.Timeout) {
@@ -977,6 +1069,7 @@ func (rr *TCPKEEPALIVE) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *EDE) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.InfoCode) {
@@ -987,6 +1080,7 @@ func (rr *EDE) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *SUBNET) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.Family) {
@@ -1003,6 +1097,7 @@ func (rr *SUBNET) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *ESU) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.URI) {
@@ -1010,6 +1105,7 @@ func (rr *ESU) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *ZONEVERSION) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.Labels) {
@@ -1023,6 +1119,7 @@ func (rr *ZONEVERSION) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *KEEPALIVE) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.Timeout) {
@@ -1033,6 +1130,7 @@ func (rr *KEEPALIVE) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *RETRYDELAY) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.Delay) {
@@ -1040,6 +1138,7 @@ func (rr *RETRYDELAY) Fields() iter.Seq[any] {
 		}
 	}
 }
+
 func (rr *DPADDING) Fields() iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if !yield(rr.Padding) {

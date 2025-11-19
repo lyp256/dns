@@ -67,7 +67,7 @@ func main() {
 		if generate.IsEmbedded(strct) && i < lspecs {
 			field := strct.Fields.List[0].Type.(*ast.Ident).String()
 			if _, ok := dns.StringToType[field]; ok {
-				fmt.Fprintf(b, "return *rr.%s.Fields()\n}\n", field)
+				fmt.Fprintf(b, "return rr.%s.Fields()\n}\n\n", field)
 				continue
 			}
 		}
@@ -89,7 +89,7 @@ func main() {
 		}
 		p()
 		fmt.Fprintf(b, "}\n")
-		fmt.Fprintf(b, "}\n")
+		fmt.Fprintf(b, "}\n\n")
 	}
 
 	generate.Write(b, out)
