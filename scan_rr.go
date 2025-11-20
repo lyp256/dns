@@ -97,13 +97,13 @@ func endingToTxtSlice(c *zlexer, errstr string) ([]string, *ParseError) {
 
 func (rr *A) parse(c *zlexer, o string) *ParseError {
 	l, _ := c.Next()
-	rr.A = net.ParseIP(l.token)
+	rr.A.IP = net.ParseIP(l.token)
 	// IPv4 addresses cannot include ":".
 	// We do this rather than use net.IP's To4() because
 	// To4() treats IPv4-mapped IPv6 addresses as being
 	// IPv4.
 	isIPv4 := !strings.Contains(l.token, ":")
-	if rr.A == nil || !isIPv4 || l.err {
+	if rr.A.IP == nil || !isIPv4 || l.err {
 		return &ParseError{err: "bad A A", lex: l}
 	}
 	return slurpRemainder(c)
@@ -111,11 +111,11 @@ func (rr *A) parse(c *zlexer, o string) *ParseError {
 
 func (rr *AAAA) parse(c *zlexer, o string) *ParseError {
 	l, _ := c.Next()
-	rr.AAAA = net.ParseIP(l.token)
+	rr.AAAA.IP = net.ParseIP(l.token)
 	// IPv6 addresses must include ":", and IPv4
 	// addresses cannot include ":".
 	isIPv6 := strings.Contains(l.token, ":")
-	if rr.AAAA == nil || !isIPv6 || l.err {
+	if rr.AAAA.IP == nil || !isIPv6 || l.err {
 		return &ParseError{err: "bad AAAA AAAA", lex: l}
 	}
 	return slurpRemainder(c)

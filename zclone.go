@@ -3,9 +3,11 @@
 package dns
 
 import (
-	"codeberg.org/miekg/dns/deleg"
-	"codeberg.org/miekg/dns/svcb"
 	"slices"
+
+	"codeberg.org/miekg/dns/deleg"
+	"codeberg.org/miekg/dns/rdata"
+	"codeberg.org/miekg/dns/svcb"
 )
 
 func (rr *NULL) Clone() RR {
@@ -82,8 +84,9 @@ func (rr *MD) Clone() RR {
 func (rr *MX) Clone() RR {
 	return &MX{
 		rr.Hdr,
-		rr.Preference,
-		rr.Mx,
+		rdata.MX{rr.Preference,
+			rr.Mx,
+		},
 	}
 }
 
@@ -156,7 +159,7 @@ func (rr *SOA) Clone() RR {
 func (rr *TXT) Clone() RR {
 	return &TXT{
 		rr.Hdr,
-		slices.Clone(rr.Txt),
+		rdata.TXT{slices.Clone(rr.TXT.Txt)},
 	}
 }
 

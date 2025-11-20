@@ -699,7 +699,7 @@ func (rr *DNAME) unpack(data, msgBuf []byte) (err error) {
 }
 
 func (rr *A) pack(msg []byte, off int, compression map[string]uint16) (off1 int, err error) {
-	off, err = pack.A(rr.A, msg, off)
+	off, err = pack.A(rr.A.IP, msg, off)
 	if err != nil {
 		return off, err
 	}
@@ -708,7 +708,7 @@ func (rr *A) pack(msg []byte, off int, compression map[string]uint16) (off1 int,
 
 func (rr *A) unpack(data, msgBuf []byte) (err error) {
 	s := cryptobyte.String(data)
-	rr.A, err = unpack.A(&s)
+	rr.A.IP, err = unpack.A(&s)
 	if err != nil {
 		return err
 	}
@@ -719,7 +719,7 @@ func (rr *A) unpack(data, msgBuf []byte) (err error) {
 }
 
 func (rr *AAAA) pack(msg []byte, off int, compression map[string]uint16) (off1 int, err error) {
-	off, err = pack.AAAA(rr.AAAA, msg, off)
+	off, err = pack.AAAA(rr.AAAA.IP, msg, off)
 	if err != nil {
 		return off, err
 	}
@@ -728,7 +728,7 @@ func (rr *AAAA) pack(msg []byte, off int, compression map[string]uint16) (off1 i
 
 func (rr *AAAA) unpack(data, msgBuf []byte) (err error) {
 	s := cryptobyte.String(data)
-	rr.AAAA, err = unpack.AAAA(&s)
+	rr.AAAA.IP, err = unpack.AAAA(&s)
 	if err != nil {
 		return err
 	}

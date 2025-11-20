@@ -722,7 +722,7 @@ func (rr *DNAME) compare(b RR) (x int) {
 }
 
 func (rr *A) compare(b RR) (x int) {
-	x = bytes.Compare(rr.A, b.(*A).A)
+	x = bytes.Compare(rr.A.IP, b.(*A).A.IP)
 	if x != 0 {
 		if x < 0 {
 			return -1
@@ -733,7 +733,7 @@ func (rr *A) compare(b RR) (x int) {
 }
 
 func (rr *AAAA) compare(b RR) (x int) {
-	x = bytes.Compare(rr.AAAA, b.(*AAAA).AAAA)
+	x = bytes.Compare(rr.AAAA.IP, b.(*AAAA).AAAA.IP)
 	if x != 0 {
 		if x < 0 {
 			return -1

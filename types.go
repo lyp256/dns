@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"codeberg.org/miekg/dns/deleg"
+	"codeberg.org/miekg/dns/rdata"
 	"codeberg.org/miekg/dns/svcb"
 )
 
@@ -372,9 +373,8 @@ func (rr *MD) String() string {
 
 // MX RR. See RFC 1035.
 type MX struct {
-	Hdr        Header
-	Preference uint16
-	Mx         string `dns:"cdomain-name"`
+	Hdr Header
+	rdata.MX
 }
 
 func (rr *MX) String() string {
@@ -515,7 +515,7 @@ func (rr *SOA) String() string {
 // TXT RR. See RFC 1035.
 type TXT struct {
 	Hdr Header
-	Txt []string `dns:"txt"`
+	rdata.TXT
 }
 
 func (rr *TXT) String() string {
@@ -661,12 +661,12 @@ func (rr *DNAME) String() string {
 // A RR. See RFC 1035.
 type A struct {
 	Hdr Header
-	A   net.IP `dns:"a"`
+	rdata.A
 }
 
 func (rr *A) String() string {
 	sb := sprintHeader(rr)
-	if rr.A == nil {
+	if rr.A.IP == nil {
 		s := sb.String()
 		builderPool.Put(*sb)
 		return s
@@ -679,13 +679,13 @@ func (rr *A) String() string {
 
 // AAAA RR. See RFC 3596.
 type AAAA struct {
-	Hdr  Header
-	AAAA net.IP `dns:"aaaa"`
+	Hdr Header
+	rdata.AAAA
 }
 
 func (rr *AAAA) String() string {
 	sb := sprintHeader(rr)
-	if rr.AAAA == nil {
+	if rr.AAAA.IP == nil {
 		s := sb.String()
 		builderPool.Put(*sb)
 		return s
