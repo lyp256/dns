@@ -7,6 +7,7 @@ import (
 	"sync"
 
 	"codeberg.org/miekg/dns/internal/ddd"
+	"codeberg.org/miekg/dns/internal/pool"
 )
 
 func sprintName(s string) string {
@@ -219,4 +220,4 @@ func splitN(s string, n int) []string {
 	return sx
 }
 
-var builderPool = &builderPooler{Pool: sync.Pool{New: func() any { return strings.Builder{} }}}
+var builderPool = &pool.Builder{Pool: sync.Pool{New: func() any { return strings.Builder{} }}}
