@@ -206,7 +206,9 @@ type NAPTR struct {
 }
 
 func (rd *NAPTR) String() string {
-	sprintData(sb, strconv.Itoa(int(rd.Order)), strconv.Itoa(int(rd.Preference)))
+	sb := builderPool.Get()
+	defer builderPool.Put(sb)
+	sb.WriteString(sprintData(strconv.Itoa(int(rd.Order)), strconv.Itoa(int(rd.Preference))))
 
 	sb.WriteByte(' ')
 	sb.WriteByte('"')
@@ -225,9 +227,7 @@ func (rd *NAPTR) String() string {
 	sb.WriteByte(' ')
 
 	sb.WriteString(rd.Replacement)
-	s := sb.String()
-	builderPool.Put(*sb)
-	return s
+	return sb.String()
 }
 
 // CERT RR. See RFC 4398.
@@ -239,6 +239,8 @@ type CERT struct {
 }
 
 func (rd *CERT) String() string {
+	sb := builderPool.Get()
+	defer builderPool.Put(sb)
 	if certtype, ok := CertTypeToString[rd.Type]; !ok {
 		sb.WriteString(strconv.Itoa(int(rd.Type)))
 	} else {
@@ -257,9 +259,7 @@ func (rd *CERT) String() string {
 	sb.WriteByte(' ')
 
 	sb.WriteString(rd.Certificate)
-	s := sb.String()
-	builderPool.Put(*sb)
-	return s
+	return sb.String()
 }
 
 // DNAME RR. See RFC 2672.
@@ -646,13 +646,13 @@ type TLSA struct {
 }
 
 func (rd *TLSA) String() string {
-	sprintData(sb, strconv.Itoa(int(rd.Usage)),
+	sb := builderPool.Get()
+	defer builderPool.Put(sb)
+	sb.WriteString(sprintData(strconv.Itoa(int(rd.Usage)),
 		strconv.Itoa(int(rd.Selector)),
 		strconv.Itoa(int(rd.MatchingType)),
-		rd.Certificate)
-	s := sb.String()
-	builderPool.Put(*sb)
-	return s
+		rd.Certificate))
+	return sb.String()
 }
 
 // SMIMEA RR. See RFC 8162.
@@ -664,7 +664,9 @@ type SMIMEA struct {
 }
 
 func (rd *SMIMEA) String() string {
-	sprintData(sb, strconv.Itoa(int(rd.Usage)), strconv.Itoa(int(rd.Selector)), strconv.Itoa(int(rd.MatchingType)))
+	sb := builderPool.Get()
+	defer builderPool.Put(sb)
+	sb.WriteString(sprintData(strconv.Itoa(int(rd.Usage)), strconv.Itoa(int(rd.Selector)), strconv.Itoa(int(rd.MatchingType))))
 
 	// Every Nth char needs a space on this output. If we output
 	// this as one giant line, we can't read it can in because in some cases
@@ -672,9 +674,7 @@ func (rd *SMIMEA) String() string {
 	sx := splitN(rd.Certificate, 1024) // conservative value here
 	sb.WriteByte(' ')
 	sb.WriteString(strings.Join(sx, " "))
-	s := sb.String()
-	builderPool.Put(*sb)
-	return s
+	return sb.String()
 }
 
 // HIP RR. See RFC 8005.
@@ -688,14 +688,14 @@ type HIP struct {
 }
 
 func (rd *HIP) String() string {
-	sprintData(sb, strconv.Itoa(int(rd.PublicKeyAlgorithm)), rd.Hit, rd.PublicKey)
+	sb := builderPool.Get()
+	defer builderPool.Put(sb)
+	sb.WriteString(sprintData(strconv.Itoa(int(rd.PublicKeyAlgorithm)), rd.Hit, rd.PublicKey))
 	for _, d := range rd.RendezvousServers {
 		sb.WriteByte(' ')
 		sb.WriteString(d)
 	}
-	s := sb.String()
-	builderPool.Put(*sb)
-	return s
+	return sb.String()
 }
 
 // NINFO RR. See https://www.iana.org/assignments/dns-parameters/NINFO/ninfo-completed-template.
@@ -703,12 +703,7 @@ type NINFO struct {
 	ZSData []string `dns:"txt"`
 }
 
-func (rd *NINFO) String() string {
-	sb.WriteString(sprintTxt(rd.ZSData))
-	s := sb.String()
-	builderPool.Put(*sb)
-	return s
-}
+func (rd *NINFO) String() string { return sprintTxt(rd.ZSData) }
 
 // NID RR. See RFC 6742.
 type NID struct {
@@ -717,6 +712,9 @@ type NID struct {
 }
 
 func (rd *NID) String() string {
+	sb := builderPool.Get()
+	defer builderPool.Put(sb)
+
 	sb.WriteString(strconv.Itoa(int(rd.Preference)))
 	node := fmt.Sprintf("%0.16x", rd.NodeID)
 	sb.WriteByte(' ')
@@ -727,9 +725,7 @@ func (rd *NID) String() string {
 	sb.WriteString(node[8:12])
 	sb.WriteByte(':')
 	sb.WriteString(node[12:16])
-	s := sb.String()
-	builderPool.Put(*sb)
-	return s
+	return sb.String()
 }
 
 // L32 RR, See RFC 6742.
@@ -739,17 +735,16 @@ type L32 struct {
 }
 
 func (rd *L32) String() string {
+	sb := builderPool.Get()
+	defer builderPool.Put(sb)
+
 	sb.WriteString(strconv.Itoa(int(rd.Preference)))
 	if rd.Locator32 == nil {
-		s := sb.String()
-		builderPool.Put(*sb)
-		return s
+		return sb.String()
 	}
 	sb.WriteByte(' ')
 	sb.WriteString(rd.Locator32.String())
-	s := sb.String()
-	builderPool.Put(*sb)
-	return s
+	return sb.String()
 }
 
 // L64 RR, See RFC 6742.
@@ -759,6 +754,8 @@ type L64 struct {
 }
 
 func (rd *L64) String() string {
+	sb := builderPool.Get()
+	defer builderPool.Put(sb)
 	sb.WriteString(strconv.Itoa(int(rd.Preference)))
 	node := fmt.Sprintf("%0.16X", rd.Locator64)
 	sb.WriteByte(' ')
@@ -769,9 +766,7 @@ func (rd *L64) String() string {
 	sb.WriteString(node[8:12])
 	sb.WriteByte(':')
 	sb.WriteString(node[12:16])
-	s := sb.String()
-	builderPool.Put(*sb)
-	return s
+	return sb.String()
 }
 
 // LP RR. See RFC 6742.
@@ -780,12 +775,7 @@ type LP struct {
 	Fqdn       string `dns:"domain-name"`
 }
 
-func (rd *LP) String() string {
-	sprintData(sb, strconv.Itoa(int(rd.Preference)), rd.Fqdn)
-	s := sb.String()
-	builderPool.Put(*sb)
-	return s
-}
+func (rd *LP) String() string { return sprintData(strconv.Itoa(int(rd.Preference)), rd.Fqdn) }
 
 // EUI48 RR. See RFC 7043.
 type EUI48 struct {
@@ -897,18 +887,12 @@ func (rd *ZONEMD) String() string {
 	return sprintData(strconv.Itoa(int(rd.Serial)), strconv.Itoa(int(rd.Scheme)), strconv.Itoa(int(rd.Hash)), rd.Digest)
 }
 
-type OPT struct {
-	Options []EDNS0 `dns:"opt"`
-}
-
-func (rd *OPT) String() string { return "" }
-
 // RESINFO RR. See RFC 9606.
 type RESINFO struct {
 	Txt []string `dns:"txt"`
 }
 
-func (rd *RESINFO) String() string { sprintTxt(rd.Txt) }
+func (rd *RESINFO) String() string { return sprintTxt(rd.Txt) }
 
 // SVCB RR. See RFC 9460.
 type SVCB struct {
