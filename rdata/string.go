@@ -2,6 +2,7 @@ package rdata
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 
 	"codeberg.org/miekg/dns/internal/ddd"
@@ -19,6 +20,13 @@ func sprintData(sx ...string) string {
 		}
 	}
 	return sb.String()
+}
+
+func sprintType(t uint16) string {
+	if t1, ok := typeToString[uint16(t)]; ok {
+		return t1
+	}
+	return "TYPE" + strconv.Itoa(int(t))
 }
 
 func splitN(s string, n int) []string {

@@ -12,6 +12,8 @@ import (
 	"codeberg.org/miekg/dns/svcb"
 )
 
+//go:generate go run string_generate.go
+
 // NULL RR. See RFC 1035.
 type NULL struct {
 	Null string `dns:"any"`
@@ -799,10 +801,7 @@ type CAA struct {
 }
 
 func (rd *CAA) String() string {
-	sprintData(sb, strconv.Itoa(int(rd.Flag)), rd.Tag, sprintTxt([]string{rd.Value}))
-	s := sb.String()
-	builderPool.Put(*sb)
-	return s
+	return sprintData(strconv.Itoa(int(rd.Flag)), rd.Tag, sprintTxt([]string{rd.Value}))
 }
 
 // UID RR. Deprecated, IANA-Reserved.
@@ -810,24 +809,14 @@ type UID struct {
 	Uid uint32
 }
 
-func (rd *UID) String() string {
-	sb.WriteString(strconv.FormatInt(int64(rd.Uid), 10))
-	s := sb.String()
-	builderPool.Put(*sb)
-	return s
-}
+func (rd *UID) String() string { return strconv.FormatInt(int64(rd.Uid), 10) }
 
 // GID RR. Deprecated, IANA-Reserved.
 type GID struct {
 	Gid uint32
 }
 
-func (rd *GID) String() string {
-	sb.WriteString(strconv.FormatInt(int64(rd.Gid), 10))
-	s := sb.String()
-	builderPool.Put(*sb)
-	return s
-}
+func (rd *GID) String() string { return strconv.FormatInt(int64(rd.Gid), 10) }
 
 // UINFO RR. Deprecated, IANA-Reserved.
 type UINFO struct {
