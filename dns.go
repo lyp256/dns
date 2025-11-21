@@ -5,6 +5,8 @@ import (
 	"strconv"
 	"strings"
 	"sync/atomic"
+
+	"codeberg.org/miekg/dns/internal/pool"
 )
 
 //go:generate go run rr_generate.go
@@ -221,7 +223,7 @@ type Msg struct {
 	Options MsgOption
 
 	// msgPool is the [Pooler] from the server, *iff* the message was created by reading data from the wire.
-	msgPool  Pooler
+	msgPool  pool.Pooler
 	hijacked atomic.Bool // pool's allocation has been hijacked by caller
 }
 
