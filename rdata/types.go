@@ -5,9 +5,10 @@ import (
 	"net"
 	"strconv"
 	"strings"
-	"time"
+	"sync"
 
 	"codeberg.org/miekg/dns/deleg"
+	"codeberg.org/miekg/dns/internal/pool"
 	"codeberg.org/miekg/dns/svcb"
 )
 
@@ -16,14 +17,14 @@ type NULL struct {
 	Null string `dns:"any"`
 }
 
-func (rd* NULL) String() string { return rr.Null }
+func (rd *NULL) String() string { return rd.Null }
 
 // CNAME RR. See RFC 1034.
 type CNAME struct {
 	Target string `dns:"cdomain-name"`
 }
 
-func (rd* CNAME) String() string { return rr.Target }
+func (rd *CNAME) String() string { return rd.Target }
 
 // HINFO RR. See RFC 1034.
 type HINFO struct {
@@ -31,31 +32,21 @@ type HINFO struct {
 	Os  string
 }
 
-func (rd* HINFO) String() string { return sprintTxt([]string{rr.Cpu, rr.Os}) }
+func (rd *HINFO) String() string { return sprintTxt([]string{rd.Cpu, rd.Os}) }
 
 // MB RR. See RFC 1035.
 type MB struct {
-	Mb  string `dns:"cdomain-name"`
+	Mb string `dns:"cdomain-name"`
 }
 
-func (rd* MB) String() string {
-	sb.WriteString(sprintName(rr.Mb))
-	s := sb.String()
-	builderPool.Put(*sb)
-	return s
-}
+func (rd *MB) String() string { return rd.Mb }
 
 // MG RR. See RFC 1035.
 type MG struct {
-	Mg  string `dns:"cdomain-name"`
+	Mg string `dns:"cdomain-name"`
 }
 
-func (rd* MG) String() string {
-	sb.WriteString(sprintName(rr.Mg))
-	s := sb.String()
-	builderPool.Put(*sb)
-	return s
-}
+func (rd *MG) String() string { return rd.Mg }
 
 // MINFO RR. See RFC 1035.
 type MINFO struct {
@@ -63,48 +54,28 @@ type MINFO struct {
 	Email string `dns:"cdomain-name"`
 }
 
-func (rd* MINFO) String() string {
-	sprintData(sb, sprintName(rr.Rmail), sprintName(rr.Email))
-	s := sb.String()
-	builderPool.Put(*sb)
-	return s
-}
+func (rd *MINFO) String() string { return sprintData(rd.Rmail, rd.Email) }
 
 // MR RR. See RFC 1035.
 type MR struct {
-	Mr  string `dns:"cdomain-name"`
+	Mr string `dns:"cdomain-name"`
 }
 
-func (rd* MR) String() string {
-	sb.WriteString(sprintName(rr.Mr))
-	s := sb.String()
-	builderPool.Put(*sb)
-	return s
-}
+func (rd *MR) String() string { return rd.Mr }
 
 // MF RR. See RFC 1035.
 type MF struct {
-	Mf  string `dns:"cdomain-name"`
+	Mf string `dns:"cdomain-name"`
 }
 
-func (rd* MF) String() string {
-	sb.WriteString(sprintName(rr.Mf))
-	s := sb.String()
-	builderPool.Put(*sb)
-	return s
-}
+func (rd *MF) String() string { return rd.Mf }
 
 // MD RR. See RFC 1035.
 type MD struct {
-	Md  string `dns:"cdomain-name"`
+	Md string `dns:"cdomain-name"`
 }
 
-func (rd* MD) String() string {
-	sb.WriteString(sprintName(rr.Md))
-	s := sb.String()
-	builderPool.Put(*sb)
-	return s
-}
+func (rd *MD) String() string { return rd.Md }
 
 // MX RR. See RFC 1035.
 type MX struct {
@@ -112,12 +83,7 @@ type MX struct {
 	Mx         string `dns:"cdomain-name"`
 }
 
-func (rd* MX) String() string {
-	sprintData(sb, strconv.Itoa(int(rr.Preference)), sprintName(rr.Mx))
-	s := sb.String()
-	builderPool.Put(*sb)
-	return s
-}
+func (rd *MX) String() string { return sprintData(strconv.Itoa(int(rd.Preference)), rd.Mx) }
 
 // AFSDB RR. See RFC 1183.
 type AFSDB struct {
@@ -125,8 +91,8 @@ type AFSDB struct {
 	Hostname string `dns:"domain-name"`
 }
 
-func (rd* AFSDB) String() string {
-	return sprintData(sb, strconv.Itoa(int(rr.Subtype)), sprintName(rr.Hostname))
+func (rd *AFSDB) String() string {
+	return sprintData(strconv.Itoa(int(rd.Subtype)), rd.Hostname)
 }
 
 // X25 RR. See RFC 1183, Section 3.1.
@@ -134,7 +100,7 @@ type X25 struct {
 	PSDNAddress string
 }
 
-func (rd* X25) String() string { return rr.PSDNAddress }
+func (rd *X25) String() string { return rd.PSDNAddress }
 
 // ISDN RR. See RFC 1183, Section 3.2.
 type ISDN struct {
@@ -142,7 +108,7 @@ type ISDN struct {
 	SubAddress string
 }
 
-func (rd* ISDN) String() string { return sprintTxt([]string{rr.Address, rr.SubAddress}) }
+func (rd *ISDN) String() string { return sprintTxt([]string{rd.Address, rd.SubAddress}) }
 
 // RT RR. See RFC 1183, Section 3.3.
 type RT struct {
@@ -150,26 +116,21 @@ type RT struct {
 	Host       string `dns:"domain-name"` // RFC 3597 prohibits compressing records not defined in RFC 1035.
 }
 
-func (rd* RT) String() string { return sprintData(strconv.Itoa(int(rr.Preference)), sprintName(rr.Host)) }
+func (rd *RT) String() string { return sprintData(strconv.Itoa(int(rd.Preference)), rd.Host) }
 
 // NS RR. See RFC 1035.
 type NS struct {
-	Ns  string `dns:"cdomain-name"`
+	Ns string `dns:"cdomain-name"`
 }
 
-func (rd* NS) String() string { return sprintName(rr.Ns) }
+func (rd *NS) String() string { return rd.Ns }
 
 // PTR RR. See RFC 1035.
 type PTR struct {
 	Ptr string `dns:"cdomain-name"`
 }
 
-func (rd* PTR) String() string {
-	sb.WriteString(sprintName(rr.Ptr))
-	s := sb.String()
-	builderPool.Put(*sb)
-	return s
-}
+func (rd *PTR) String() string { return rd.Ptr }
 
 // RP RR. See RFC 1138, Section 2.2.
 type RP struct {
@@ -177,12 +138,7 @@ type RP struct {
 	Txt  string `dns:"domain-name"`
 }
 
-func (rd* RP) String() string {
-	sprintData(sb, sprintName(rr.Mbox), sprintName(rr.Txt))
-	s := sb.String()
-	builderPool.Put(*sb)
-	return s
-}
+func (rd *RP) String() string { return sprintData(rd.Mbox, rd.Txt) }
 
 // SOA RR. See RFC 1035.
 type SOA struct {
@@ -195,16 +151,13 @@ type SOA struct {
 	Minttl  uint32
 }
 
-func (rd* SOA) String() string {
-	sprintData(sb, sprintName(rr.Ns), sprintName(rr.Mbox),
-		strconv.FormatInt(int64(rr.Serial), 10),
-		strconv.FormatInt(int64(rr.Refresh), 10),
-		strconv.FormatInt(int64(rr.Retry), 10),
-		strconv.FormatInt(int64(rr.Expire), 10),
-		strconv.FormatInt(int64(rr.Minttl), 10))
-	s := sb.String()
-	builderPool.Put(*sb)
-	return s
+func (rd *SOA) String() string {
+	return sprintData(rd.Ns, rd.Mbox,
+		strconv.FormatInt(int64(rd.Serial), 10),
+		strconv.FormatInt(int64(rd.Refresh), 10),
+		strconv.FormatInt(int64(rd.Retry), 10),
+		strconv.FormatInt(int64(rd.Expire), 10),
+		strconv.FormatInt(int64(rd.Minttl), 10))
 }
 
 // TXT RR. See RFC 1035.
@@ -212,36 +165,21 @@ type TXT struct {
 	Txt []string `dns:"txt"`
 }
 
-func (rd* TXT) String() string {
-	sb.WriteString(sprintTxt(rr.Txt))
-	s := sb.String()
-	builderPool.Put(*sb)
-	return s
-}
+func (rd *TXT) String() string { return sprintTxt(rd.Txt) }
 
 // SPF RR. See RFC 4408, Section 3.1.1.
 type SPF struct {
 	Txt []string `dns:"txt"`
 }
 
-func (rd* SPF) String() string {
-	sb.WriteString(sprintTxt(rr.Txt))
-	s := sb.String()
-	builderPool.Put(*sb)
-	return s
-}
+func (rd *SPF) String() string { return sprintTxt(rd.Txt) }
 
 // AVC RR. See https://www.iana.org/assignments/dns-parameters/AVC/avc-completed-template.
 type AVC struct {
 	Txt []string `dns:"txt"`
 }
 
-func (rd* AVC) String() string {
-	sb.WriteString(sprintTxt(rr.Txt))
-	s := sb.String()
-	builderPool.Put(*sb)
-	return s
-}
+func (rd *AVC) String() string { return sprintTxt(rd.Txt) }
 
 // SRV RR. See RFC 2782.
 type SRV struct {
@@ -251,13 +189,10 @@ type SRV struct {
 	Target   string `dns:"domain-name"`
 }
 
-func (rd* SRV) String() string {
-	sprintData(sb, strconv.Itoa(int(rr.Priority)),
-		strconv.Itoa(int(rr.Weight)),
-		strconv.Itoa(int(rr.Port)), sprintName(rr.Target))
-	s := sb.String()
-	builderPool.Put(*sb)
-	return s
+func (rd *SRV) String() string {
+	return sprintData(strconv.Itoa(int(rd.Priority)),
+		strconv.Itoa(int(rd.Weight)),
+		strconv.Itoa(int(rd.Port)), rd.Target)
 }
 
 // NAPTR RR. See RFC 2915.
@@ -270,26 +205,26 @@ type NAPTR struct {
 	Replacement string `dns:"domain-name"`
 }
 
-func (rd* NAPTR) String() string {
-	sprintData(sb, strconv.Itoa(int(rr.Order)), strconv.Itoa(int(rr.Preference)))
+func (rd *NAPTR) String() string {
+	sprintData(sb, strconv.Itoa(int(rd.Order)), strconv.Itoa(int(rd.Preference)))
 
 	sb.WriteByte(' ')
 	sb.WriteByte('"')
-	sb.WriteString(rr.Flags)
-	sb.WriteByte('"')
-
-	sb.WriteByte(' ')
-	sb.WriteByte('"')
-	sb.WriteString(rr.Service)
+	sb.WriteString(rd.Flags)
 	sb.WriteByte('"')
 
 	sb.WriteByte(' ')
 	sb.WriteByte('"')
-	sb.WriteString(rr.Regexp)
+	sb.WriteString(rd.Service)
+	sb.WriteByte('"')
+
+	sb.WriteByte(' ')
+	sb.WriteByte('"')
+	sb.WriteString(rd.Regexp)
 	sb.WriteByte('"')
 	sb.WriteByte(' ')
 
-	sb.WriteString(rr.Replacement)
+	sb.WriteString(rd.Replacement)
 	s := sb.String()
 	builderPool.Put(*sb)
 	return s
@@ -303,25 +238,25 @@ type CERT struct {
 	Certificate string `dns:"base64"`
 }
 
-func (rd* CERT) String() string {
-	if certtype, ok := CertTypeToString[rr.Type]; !ok {
-		sb.WriteString(strconv.Itoa(int(rr.Type)))
+func (rd *CERT) String() string {
+	if certtype, ok := CertTypeToString[rd.Type]; !ok {
+		sb.WriteString(strconv.Itoa(int(rd.Type)))
 	} else {
 		sb.WriteString(certtype)
 	}
 
 	sb.WriteByte(' ')
-	sb.WriteString(strconv.Itoa(int(rr.KeyTag)))
+	sb.WriteString(strconv.Itoa(int(rd.KeyTag)))
 	sb.WriteByte(' ')
 
-	if algorithm, ok := AlgorithmToString[rr.Algorithm]; ok {
+	if algorithm, ok := AlgorithmToString[rd.Algorithm]; ok {
 		sb.WriteString(algorithm)
 	} else {
-		sb.WriteString(strconv.Itoa(int(rr.Algorithm)))
+		sb.WriteString(strconv.Itoa(int(rd.Algorithm)))
 	}
 	sb.WriteByte(' ')
 
-	sb.WriteString(rr.Certificate)
+	sb.WriteString(rd.Certificate)
 	s := sb.String()
 	builderPool.Put(*sb)
 	return s
@@ -332,28 +267,18 @@ type DNAME struct {
 	Target string `dns:"domain-name"`
 }
 
-func (rd* DNAME) String() string {
-	sb.WriteString(sprintName(rr.Target))
-	s := sb.String()
-	builderPool.Put(*sb)
-	return s
-}
+func (rd *DNAME) String() string { return rd.Target }
 
 // A RR. See RFC 1035.
 type A struct {
-	A   net.IP `dns:"a"`
+	A net.IP `dns:"a"`
 }
 
-func (rd* A) String() string {
-	if rr.A == nil {
-		s := sb.String()
-		builderPool.Put(*sb)
-		return s
+func (rd *A) String() string {
+	if rd.A == nil {
+		return ""
 	}
-	sb.WriteString(rr.A.String())
-	s := sb.String()
-	builderPool.Put(*sb)
-	return s
+	return rd.A.String()
 }
 
 // AAAA RR. See RFC 3596.
@@ -361,25 +286,12 @@ type AAAA struct {
 	AAAA net.IP `dns:"aaaa"`
 }
 
-func (rd* AAAA) String() string {
-	if rr.AAAA == nil {
-		s := sb.String()
-		builderPool.Put(*sb)
-		return s
+func (rd *AAAA) String() string {
+	if rd.AAAA == nil {
+		return ""
 	}
 
-	if rr.AAAA.To4() != nil {
-		sb.WriteString(ipv4InIPv6Prefix)
-		sb.WriteString(rr.AAAA.String())
-		s := sb.String()
-		builderPool.Put(*sb)
-		return s
-	}
-
-	sb.WriteString(rr.AAAA.String())
-	s := sb.String()
-	builderPool.Put(*sb)
-	return s
+	return rd.AAAA.String()
 }
 
 // PX RR. See RFC 2163.
@@ -389,11 +301,8 @@ type PX struct {
 	Mapx400    string `dns:"domain-name"`
 }
 
-func (rd* PX) String() string {
-	sprintData(sb, strconv.Itoa(int(rr.Preference)), sprintName(rr.Map822), sprintName(rr.Mapx400))
-	s := sb.String()
-	builderPool.Put(*sb)
-	return s
+func (rd *PX) String() string {
+	return sprintData(strconv.Itoa(int(rd.Preference)), rd.Map822, rd.Mapx400)
 }
 
 // GPOS RR. See RFC 1712.
@@ -403,12 +312,7 @@ type GPOS struct {
 	Altitude  string
 }
 
-func (rd* GPOS) String() string {
-	sprintData(sb, rr.Longitude, rr.Latitude, rr.Altitude)
-	s := sb.String()
-	builderPool.Put(*sb)
-	return s
-}
+func (rd *GPOS) String() string { return sprintData(rd.Longitude, rd.Latitude, rd.Altitude) }
 
 // LOC RR. See RFC 1876.
 type LOC struct {
@@ -443,8 +347,19 @@ func cmToM(x uint8) string {
 	return s
 }
 
-func (rd* LOC) String() string {
-	lat := rr.Latitude
+// Various constants used in the LOC RR. See RFC 1876.
+const (
+	LOCEquator       = 1 << 31 // RFC 1876, Section 2.
+	LOCPrimemeridian = 1 << 31 // RFC 1876, Section 2.
+	LOCHours         = 60 * 1000
+	LOCDegrees       = 60 * LOCHours
+	LOCAltitudebase  = 100000
+)
+
+func (rd *LOC) String() string {
+	sb := builderPool.Get()
+	defer builderPool.Put(sb)
+	lat := rd.Latitude
 	ns := "N"
 	if lat > LOCEquator {
 		lat = lat - LOCEquator
@@ -459,7 +374,7 @@ func (rd* LOC) String() string {
 
 	sb.WriteString(fmt.Sprintf("%02d %02d %0.3f %s ", h, m, float64(lat)/1000, ns))
 
-	lon := rr.Longitude
+	lon := rd.Longitude
 	ew := "E"
 	if lon > LOCPrimemeridian {
 		lon = lon - LOCPrimemeridian
@@ -474,29 +389,18 @@ func (rd* LOC) String() string {
 
 	sb.WriteString(fmt.Sprintf("%02d %02d %0.3f %s ", h, m, float64(lon)/1000, ew))
 
-	alt := float64(rr.Altitude) / 100
+	alt := float64(rd.Altitude) / 100
 	alt -= LOCAltitudebase
-	if rr.Altitude%100 != 0 {
+	if rd.Altitude%100 != 0 {
 		sb.WriteString(fmt.Sprintf("%.2fm ", alt))
 	} else {
 		sb.WriteString(fmt.Sprintf("%.0fm ", alt))
 	}
 
-	sb.WriteString(cmToM(rr.Size) + "m ")
-	sb.WriteString(cmToM(rr.HorizPre) + "m ")
-	sb.WriteString(cmToM(rr.VertPre) + "m")
-	s := sb.String()
-	builderPool.Put(*sb)
-	return s
-}
-
-// SIG RR. See RFC 2535. The SIG RR is identical to RRSIG and nowadays only used for SIG(0), See RFC 2931.
-type SIG struct{ RRSIG }
-
-// NewSIG0 return a new SIG with initial fields set. This can be used SIG0 transaction signing.
-func NewSIG0() *SIG {
-	// TODO(miek)
-	return nil
+	sb.WriteString(cmToM(rd.Size) + "m ")
+	sb.WriteString(cmToM(rd.HorizPre) + "m ")
+	sb.WriteString(cmToM(rd.VertPre) + "m")
+	return sb.String()
 }
 
 // RRSIG RR. See RFC 4034 and RFC 3755.
@@ -512,40 +416,17 @@ type RRSIG struct {
 	Signature   string `dns:"base64"`
 }
 
-func (rd* RRSIG) String() string {
-	sprintData(sb, sprintType(rr.TypeCovered),
-		strconv.Itoa(int(rr.Algorithm)),
-		strconv.Itoa(int(rr.Labels)),
-		strconv.FormatInt(int64(rr.OrigTTL), 10),
-		dnsutilTimeToString(rr.Expiration),
-		dnsutilTimeToString(rr.Inception),
-		strconv.Itoa(int(rr.KeyTag)),
-		sprintName(rr.SignerName),
-		rr.Signature)
-	s := sb.String()
-	builderPool.Put(*sb)
-	return s
+func (rd *RRSIG) String() string {
+	return sprintData(sprintType(rd.TypeCovered),
+		strconv.Itoa(int(rd.Algorithm)),
+		strconv.Itoa(int(rd.Labels)),
+		strconv.FormatInt(int64(rd.OrigTTL), 10),
+		dnsutilTimeToString(rd.Expiration),
+		dnsutilTimeToString(rd.Inception),
+		strconv.Itoa(int(rd.KeyTag)),
+		rd.SignerName,
+		rd.Signature)
 }
-
-// NewRRSIG returns a new RRSIG with many fields set. That can be used as a "stub" RRSIG before generating the
-// signature. If incepexp, the inception and expiration dates, are not the given, now-300s and now+2w is used.
-// origin (which must be in canonical form) is set as the signers name. The name of the RRSIG is set while
-// signing.
-func NewRRSIG(origin string, algorithm uint8, keytag uint16, incepexp ...uint32) *RRSIG {
-	s := &RRSIG{Algorithm: algorithm, KeyTag: keytag, SignerName: origin}
-	if len(incepexp) == 0 {
-		now := time.Now().Unix()
-		s.Expiration = uint32(now + (14 * 86400))
-		s.Inception = uint32(now - 300)
-	} else {
-		s.Inception = incepexp[0]
-		s.Expiration = incepexp[1]
-	}
-	return s
-}
-
-// NXT RR. See RFC 2535.
-type NXT struct{ NSEC }
 
 // NSEC RR. See RFC 4034 and RFC 3755.
 type NSEC struct {
@@ -553,28 +434,16 @@ type NSEC struct {
 	TypeBitMap []uint16 `dns:"nsec"`
 }
 
-func (rd* NSEC) String() string {
-	sb.WriteString(sprintName(rr.NextDomain))
-	for _, t := range rr.TypeBitMap {
+func (rd *NSEC) String() string {
+	sb := builderPool.Get()
+	defer builderPool.Put(sb)
+	sb.WriteString(rd.NextDomain)
+	for _, t := range rd.TypeBitMap {
 		sb.WriteByte(' ')
 		sb.WriteString(sprintType(t))
 	}
-	s := sb.String()
-	builderPool.Put(*sb)
-	return s
+	return sb.String()
 }
-
-	l := rr.Hdr.Len()
-	l += len(rr.NextDomain)
-	l += typeBitMapLen(rr.TypeBitMap)
-	return l
-}
-
-// DLV RR. See RFC 4431.
-type DLV struct{ DS }
-
-// CDS RR. See RFC 7344.
-type CDS struct{ DS }
 
 // DS RR. See RFC 4034 and RFC 3658.
 type DS struct {
@@ -584,14 +453,11 @@ type DS struct {
 	Digest     string `dns:"hex"`
 }
 
-func (rd* DS) String() string {
-	sprintData(sb, strconv.Itoa(int(rr.KeyTag)),
-		strconv.Itoa(int(rr.Algorithm)),
-		strconv.Itoa(int(rr.DigestType)),
-		strings.ToUpper(rr.Digest))
-	s := sb.String()
-	builderPool.Put(*sb)
-	return s
+func (rd *DS) String() string {
+	return sprintData(strconv.Itoa(int(rd.KeyTag)),
+		strconv.Itoa(int(rd.Algorithm)),
+		strconv.Itoa(int(rd.DigestType)),
+		strings.ToUpper(rd.Digest))
 }
 
 // KX RR. See RFC 2230.
@@ -600,12 +466,7 @@ type KX struct {
 	Exchanger  string `dns:"domain-name"`
 }
 
-func (rd* KX) String() string {
-	sprintData(sb, strconv.Itoa(int(rr.Preference)), sprintName(rr.Exchanger))
-	s := sb.String()
-	builderPool.Put(*sb)
-	return s
-}
+func (rd *KX) String() string { return sprintData(strconv.Itoa(int(rd.Preference)), rd.Exchanger) }
 
 // TA RR. See http://www.watson.org/~weiler/INI1999-19.pdf.
 type TA struct {
@@ -615,14 +476,11 @@ type TA struct {
 	Digest     string `dns:"hex"`
 }
 
-func (rd* TA) String() string {
-	sprintData(sb, strconv.Itoa(int(rr.KeyTag)),
-		strconv.Itoa(int(rr.Algorithm)),
-		strconv.Itoa(int(rr.DigestType)),
-		strings.ToUpper(rr.Digest))
-	s := sb.String()
-	builderPool.Put(*sb)
-	return s
+func (rd *TA) String() string {
+	return sprintData(strconv.Itoa(int(rd.KeyTag)),
+		strconv.Itoa(int(rd.Algorithm)),
+		strconv.Itoa(int(rd.DigestType)),
+		strings.ToUpper(rd.Digest))
 }
 
 // TALINK RR. See https://www.iana.org/assignments/dns-parameters/TALINK/talink-completed-template.
@@ -631,12 +489,7 @@ type TALINK struct {
 	NextName     string `dns:"domain-name"`
 }
 
-func (rd* TALINK) String() string {
-	sprintData(sb, sprintName(rr.PreviousName), sprintName(rr.NextName))
-	s := sb.String()
-	builderPool.Put(*sb)
-	return s
-}
+func (rd *TALINK) String() string { return sprintData(rd.PreviousName, rd.NextName) }
 
 // SSHFP RR. See RFC 4255.
 type SSHFP struct {
@@ -645,13 +498,8 @@ type SSHFP struct {
 	FingerPrint string `dns:"hex"`
 }
 
-func (rd* SSHFP) String() string {
-	sprintData(sb, strconv.Itoa(int(rr.Algorithm)),
-		strconv.Itoa(int(rr.Type)),
-		strings.ToUpper(rr.FingerPrint))
-	s := sb.String()
-	builderPool.Put(*sb)
-	return s
+func (rd *SSHFP) String() string {
+	return sprintData(strconv.Itoa(int(rd.Algorithm)), strconv.Itoa(int(rd.Type)), strings.ToUpper(rd.FingerPrint))
 }
 
 // KEY RR. See RFC 2535.
@@ -668,14 +516,11 @@ type DNSKEY struct {
 	PublicKey string `dns:"base64"`
 }
 
-func (rd* DNSKEY) String() string {
-	sprintData(sb, strconv.Itoa(int(rr.Flags)),
-		strconv.Itoa(int(rr.Protocol)),
-		strconv.Itoa(int(rr.Algorithm)),
-		rr.PublicKey)
-	s := sb.String()
-	builderPool.Put(*sb)
-	return s
+func (rd *DNSKEY) String() string {
+	return sprintData(strconv.Itoa(int(rd.Flags)),
+		strconv.Itoa(int(rd.Protocol)),
+		strconv.Itoa(int(rd.Algorithm)),
+		rd.PublicKey)
 }
 
 // RKEY RR. See https://www.iana.org/assignments/dns-parameters/RKEY/rkey-completed-template.
@@ -686,14 +531,11 @@ type RKEY struct {
 	PublicKey string `dns:"base64"`
 }
 
-func (rd* RKEY) String() string {
-	sprintData(sb, strconv.Itoa(int(rr.Flags)),
-		strconv.Itoa(int(rr.Protocol)),
-		strconv.Itoa(int(rr.Algorithm)),
-		rr.PublicKey)
-	s := sb.String()
-	builderPool.Put(*sb)
-	return s
+func (rd *RKEY) String() string {
+	return sprintData(strconv.Itoa(int(rd.Flags)),
+		strconv.Itoa(int(rd.Protocol)),
+		strconv.Itoa(int(rd.Algorithm)),
+		rd.PublicKey)
 }
 
 // NSAPPTR RR. See RFC 1348.
@@ -701,12 +543,7 @@ type NSAPPTR struct {
 	Ptr string `dns:"domain-name"`
 }
 
-func (rd* NSAPPTR) String() string {
-	sb.WriteString(sprintName(rr.Ptr))
-	s := sb.String()
-	builderPool.Put(*sb)
-	return s
-}
+func (rd *NSAPPTR) String() string { return rd.Ptr }
 
 // NSEC3 RR. See RFC 5155.
 type NSEC3 struct {
@@ -720,19 +557,19 @@ type NSEC3 struct {
 	TypeBitMap []uint16 `dns:"nsec"`
 }
 
-func (rd* NSEC3) String() string {
-	sprintData(sb, strconv.Itoa(int(rr.Hash)),
-		strconv.Itoa(int(rr.Flags)),
-		strconv.Itoa(int(rr.Iterations)),
-		saltToString(rr.Salt),
-		rr.NextDomain)
-	for _, t := range rr.TypeBitMap {
+func (rd *NSEC3) String() string {
+	sb := builderPool.Get()
+	defer builderPool.Put(sb)
+	sb.WriteString(sprintData(strconv.Itoa(int(rd.Hash)),
+		strconv.Itoa(int(rd.Flags)),
+		strconv.Itoa(int(rd.Iterations)),
+		saltToString(rd.Salt),
+		rd.NextDomain))
+	for _, t := range rd.TypeBitMap {
 		sb.WriteByte(' ')
 		sb.WriteString(sprintType(t))
 	}
-	s := sb.String()
-	builderPool.Put(*sb)
-	return s
+	return sb.String()
 }
 
 // NSEC3PARAM RR. See RFC 5155.
@@ -744,15 +581,11 @@ type NSEC3PARAM struct {
 	Salt       string `dns:"size-hex:SaltLength"`
 }
 
-func (rd* NSEC3PARAM) String() string {
-	sprintData(sb,
-		strconv.Itoa(int(rr.Hash)),
-		strconv.Itoa(int(rr.Flags)),
-		strconv.Itoa(int(rr.Iterations)),
-		saltToString(rr.Salt))
-	s := sb.String()
-	builderPool.Put(*sb)
-	return s
+func (rd *NSEC3PARAM) String() string {
+	return sprintData(strconv.Itoa(int(rd.Hash)),
+		strconv.Itoa(int(rd.Flags)),
+		strconv.Itoa(int(rd.Iterations)),
+		saltToString(rd.Salt))
 }
 
 // TKEY RR. See RFC 2930.
@@ -769,20 +602,16 @@ type TKEY struct {
 }
 
 // TKEY has no official presentation format, but this will suffice.
-func (rd* TKEY) String() string {
-	sprintData(sb,
-		rr.Algorithm,
-		dnsutilTimeToString(rr.Inception),
-		dnsutilTimeToString(rr.Expiration),
-		strconv.Itoa(int(rr.Mode)),
-		strconv.Itoa(int(rr.Error)),
-		strconv.Itoa(int(rr.KeySize)),
-		rr.Key,
-		strconv.Itoa(int(rr.OtherLen)),
-		rr.OtherData)
-	s := sb.String()
-	builderPool.Put(*sb)
-	return s
+func (rd *TKEY) String() string {
+	return sprintData(rd.Algorithm,
+		dnsutilTimeToString(rd.Inception),
+		dnsutilTimeToString(rd.Expiration),
+		strconv.Itoa(int(rd.Mode)),
+		strconv.Itoa(int(rd.Error)),
+		strconv.Itoa(int(rd.KeySize)),
+		rd.Key,
+		strconv.Itoa(int(rd.OtherLen)),
+		rd.OtherData)
 }
 
 // RFC3597 represents an unknown/generic RR. See RFC 3597.
@@ -797,11 +626,8 @@ type URI struct {
 	Target   string `dns:"any"` // Target is to be parsed as a sequence of character encoded octets according to RFC 3986.
 }
 
-func (rd* URI) String() string {
-	sprintData(sb, strconv.Itoa(int(rr.Priority)), strconv.Itoa(int(rr.Weight)), sprintTxt([]string{rr.Target}))
-	s := sb.String()
-	builderPool.Put(*sb)
-	return s
+func (rd *URI) String() string {
+	return sprintData(strconv.Itoa(int(rd.Priority)), strconv.Itoa(int(rd.Weight)), sprintTxt([]string{rd.Target}))
 }
 
 // DHCID RR. See RFC 4701.
@@ -809,12 +635,7 @@ type DHCID struct {
 	Digest string `dns:"base64"`
 }
 
-func (rd* DHCID) String() string {
-	sb.WriteString(rr.Digest)
-	s := sb.String()
-	builderPool.Put(*sb)
-	return s
-}
+func (rd *DHCID) String() string { return rd.Digest }
 
 // TLSA RR. See RFC 6698.
 type TLSA struct {
@@ -824,11 +645,11 @@ type TLSA struct {
 	Certificate  string `dns:"hex"`
 }
 
-func (rd* TLSA) String() string {
-	sprintData(sb, strconv.Itoa(int(rr.Usage)),
-		strconv.Itoa(int(rr.Selector)),
-		strconv.Itoa(int(rr.MatchingType)),
-		rr.Certificate)
+func (rd *TLSA) String() string {
+	sprintData(sb, strconv.Itoa(int(rd.Usage)),
+		strconv.Itoa(int(rd.Selector)),
+		strconv.Itoa(int(rd.MatchingType)),
+		rd.Certificate)
 	s := sb.String()
 	builderPool.Put(*sb)
 	return s
@@ -842,13 +663,13 @@ type SMIMEA struct {
 	Certificate  string `dns:"hex"`
 }
 
-func (rd* SMIMEA) String() string {
-	sprintData(sb, strconv.Itoa(int(rr.Usage)), strconv.Itoa(int(rr.Selector)), strconv.Itoa(int(rr.MatchingType)))
+func (rd *SMIMEA) String() string {
+	sprintData(sb, strconv.Itoa(int(rd.Usage)), strconv.Itoa(int(rd.Selector)), strconv.Itoa(int(rd.MatchingType)))
 
 	// Every Nth char needs a space on this output. If we output
 	// this as one giant line, we can't read it can in because in some cases
 	// the cert length overflows scan.maxTok (2048).
-	sx := splitN(rr.Certificate, 1024) // conservative value here
+	sx := splitN(rd.Certificate, 1024) // conservative value here
 	sb.WriteByte(' ')
 	sb.WriteString(strings.Join(sx, " "))
 	s := sb.String()
@@ -866,11 +687,11 @@ type HIP struct {
 	RendezvousServers  []string `dns:"domain-name"`
 }
 
-func (rd* HIP) String() string {
-	sprintData(sb, strconv.Itoa(int(rr.PublicKeyAlgorithm)), rr.Hit, rr.PublicKey)
-	for _, d := range rr.RendezvousServers {
+func (rd *HIP) String() string {
+	sprintData(sb, strconv.Itoa(int(rd.PublicKeyAlgorithm)), rd.Hit, rd.PublicKey)
+	for _, d := range rd.RendezvousServers {
 		sb.WriteByte(' ')
-		sb.WriteString(sprintName(d))
+		sb.WriteString(d)
 	}
 	s := sb.String()
 	builderPool.Put(*sb)
@@ -882,8 +703,8 @@ type NINFO struct {
 	ZSData []string `dns:"txt"`
 }
 
-func (rd* NINFO) String() string {
-	sb.WriteString(sprintTxt(rr.ZSData))
+func (rd *NINFO) String() string {
+	sb.WriteString(sprintTxt(rd.ZSData))
 	s := sb.String()
 	builderPool.Put(*sb)
 	return s
@@ -895,9 +716,9 @@ type NID struct {
 	NodeID     uint64
 }
 
-func (rd* NID) String() string {
-	sb.WriteString(strconv.Itoa(int(rr.Preference)))
-	node := fmt.Sprintf("%0.16x", rr.NodeID)
+func (rd *NID) String() string {
+	sb.WriteString(strconv.Itoa(int(rd.Preference)))
+	node := fmt.Sprintf("%0.16x", rd.NodeID)
 	sb.WriteByte(' ')
 	sb.WriteString(node[0:4])
 	sb.WriteByte(':')
@@ -917,15 +738,15 @@ type L32 struct {
 	Locator32  net.IP `dns:"a"`
 }
 
-func (rd* L32) String() string {
-	sb.WriteString(strconv.Itoa(int(rr.Preference)))
-	if rr.Locator32 == nil {
+func (rd *L32) String() string {
+	sb.WriteString(strconv.Itoa(int(rd.Preference)))
+	if rd.Locator32 == nil {
 		s := sb.String()
 		builderPool.Put(*sb)
 		return s
 	}
 	sb.WriteByte(' ')
-	sb.WriteString(rr.Locator32.String())
+	sb.WriteString(rd.Locator32.String())
 	s := sb.String()
 	builderPool.Put(*sb)
 	return s
@@ -937,9 +758,9 @@ type L64 struct {
 	Locator64  uint64
 }
 
-func (rd* L64) String() string {
-	sb.WriteString(strconv.Itoa(int(rr.Preference)))
-	node := fmt.Sprintf("%0.16X", rr.Locator64)
+func (rd *L64) String() string {
+	sb.WriteString(strconv.Itoa(int(rd.Preference)))
+	node := fmt.Sprintf("%0.16X", rd.Locator64)
 	sb.WriteByte(' ')
 	sb.WriteString(node[0:4])
 	sb.WriteByte(':')
@@ -959,8 +780,8 @@ type LP struct {
 	Fqdn       string `dns:"domain-name"`
 }
 
-func (rd* LP) String() string {
-	sprintData(sb, strconv.Itoa(int(rr.Preference)), sprintName(rr.Fqdn))
+func (rd *LP) String() string {
+	sprintData(sb, strconv.Itoa(int(rd.Preference)), rd.Fqdn)
 	s := sb.String()
 	builderPool.Put(*sb)
 	return s
@@ -971,14 +792,14 @@ type EUI48 struct {
 	Address uint64 `dns:"uint48"`
 }
 
-func (rd* EUI48) String() string { return  euiToString(rr.Address, 48) }
+func (rd *EUI48) String() string { return euiToString(rd.Address, 48) }
 
 // EUI64 RR. See RFC 7043.
 type EUI64 struct {
 	Address uint64
 }
 
-func (rd* EUI64) String() string { return euiToString(rr.Address, 64) }
+func (rd *EUI64) String() string { return euiToString(rd.Address, 64) }
 
 // CAA RR. See RFC 6844.
 type CAA struct {
@@ -987,8 +808,8 @@ type CAA struct {
 	Value string `dns:"any"` // Value is the character-string encoding of the value field as specified in RFC 1035, Section 5.1.
 }
 
-func (rd* CAA) String() string {
-	sprintData(sb, strconv.Itoa(int(rr.Flag)), rr.Tag, sprintTxt([]string{rr.Value}))
+func (rd *CAA) String() string {
+	sprintData(sb, strconv.Itoa(int(rd.Flag)), rd.Tag, sprintTxt([]string{rd.Value}))
 	s := sb.String()
 	builderPool.Put(*sb)
 	return s
@@ -999,8 +820,8 @@ type UID struct {
 	Uid uint32
 }
 
-func (rd* UID) String() string {
-	sb.WriteString(strconv.FormatInt(int64(rr.Uid), 10))
+func (rd *UID) String() string {
+	sb.WriteString(strconv.FormatInt(int64(rd.Uid), 10))
 	s := sb.String()
 	builderPool.Put(*sb)
 	return s
@@ -1011,8 +832,8 @@ type GID struct {
 	Gid uint32
 }
 
-func (rd* GID) String() string {
-	sb.WriteString(strconv.FormatInt(int64(rr.Gid), 10))
+func (rd *GID) String() string {
+	sb.WriteString(strconv.FormatInt(int64(rd.Gid), 10))
 	s := sb.String()
 	builderPool.Put(*sb)
 	return s
@@ -1023,48 +844,28 @@ type UINFO struct {
 	Uinfo string
 }
 
-func (rd* UINFO) String() string {
-	sb.WriteString(sprintTxt([]string{rr.Uinfo}))
-	s := sb.String()
-	builderPool.Put(*sb)
-	return s
-}
+func (rd *UINFO) String() string { return sprintTxt([]string{rd.Uinfo}) }
 
 // EID RR. See http://ana-3.lcs.mit.edu/~jnc/nimrod/dns.txt.
 type EID struct {
 	Endpoint string `dns:"hex"`
 }
 
-func (rd* EID) String() string {
-	sb.WriteString(strings.ToUpper(rr.Endpoint))
-	s := sb.String()
-	builderPool.Put(*sb)
-	return s
-}
+func (rd *EID) String() string { return rd.Endpoint }
 
 // NIMLOC RR. See http://ana-3.lcs.mit.edu/~jnc/nimrod/dns.txt.
 type NIMLOC struct {
 	Locator string `dns:"hex"`
 }
 
-func (rd* NIMLOC) String() string {
-	sb.WriteString(rr.Locator)
-	s := sb.String()
-	builderPool.Put(*sb)
-	return s
-}
+func (rd *NIMLOC) String() string { return rd.Locator }
 
 // OPENPGPKEY RR. See RFC 7929.
 type OPENPGPKEY struct {
 	PublicKey string `dns:"base64"`
 }
 
-func (rd* OPENPGPKEY) String() string {
-	sb.WriteString(rr.PublicKey)
-	s := sb.String()
-	builderPool.Put(*sb)
-	return s
-}
+func (rd *OPENPGPKEY) String() string { return rd.PublicKey }
 
 // CSYNC RR. See RFC 7477.
 type CSYNC struct {
@@ -1073,15 +874,15 @@ type CSYNC struct {
 	TypeBitMap []uint16 `dns:"nsec"`
 }
 
-func (rd* CSYNC) String() string {
-	sprintData(sb, strconv.FormatInt(int64(rr.Serial), 10), strconv.Itoa(int(rr.Flags)))
-	for _, t := range rr.TypeBitMap {
+func (rd *CSYNC) String() string {
+	sb := builderPool.Get()
+	defer builderPool.Put(sb)
+	sb.WriteString(sprintData(strconv.FormatInt(int64(rd.Serial), 10), strconv.Itoa(int(rd.Flags))))
+	for _, t := range rd.TypeBitMap {
 		sb.WriteByte(' ')
 		sb.WriteString(sprintType(t))
 	}
-	s := sb.String()
-	builderPool.Put(*sb)
-	return s
+	return sb.String()
 }
 
 // ZONEMD RR, RFC 8976.
@@ -1092,31 +893,22 @@ type ZONEMD struct {
 	Digest string `dns:"hex"`
 }
 
-func (rd* ZONEMD) String() string {
-	sprintData(sb, strconv.Itoa(int(rr.Serial)), strconv.Itoa(int(rr.Scheme)), strconv.Itoa(int(rr.Hash)), rr.Digest)
-	s := sb.String()
-	builderPool.Put(*sb)
-	return s
+func (rd *ZONEMD) String() string {
+	return sprintData(strconv.Itoa(int(rd.Serial)), strconv.Itoa(int(rd.Scheme)), strconv.Itoa(int(rd.Hash)), rd.Digest)
 }
 
-// OPT is the EDNS0 RR appended to messages to convey extra (meta) information. See RFC 6891. This record is
-// not (directly) found in messages as the pack and unpack function take care of this. Any EDNS0 options are
-// found in the [Pseudo] section of the message. There should be rarely the need to access specifics of this
-// RR as you can just set things directly on [Msg].
 type OPT struct {
 	Options []EDNS0 `dns:"opt"`
 }
 
-// See opt.go for other methods.
-
-func (rd* OPT) String() string { return "" }
+func (rd *OPT) String() string { return "" }
 
 // RESINFO RR. See RFC 9606.
 type RESINFO struct {
 	Txt []string `dns:"txt"`
 }
 
-func (rd* RESINFO) String() string { sprintTxt(rr.Txt) }
+func (rd *RESINFO) String() string { sprintTxt(rd.Txt) }
 
 // SVCB RR. See RFC 9460.
 type SVCB struct {
@@ -1125,9 +917,13 @@ type SVCB struct {
 	Value    []svcb.Pair `dns:"pairs"`
 }
 
-func (rd* SVCB) String() string {
-	sprintData(sb, strconv.Itoa(int(rr.Priority)), sprintName(rr.Target))
-	for _, p := range rr.Value {
+func (rd *SVCB) String() string {
+	sb := builderPool.Get()
+	defer builderPool.Put(sb)
+	sb.WriteString(strconv.Itoa(int(rd.Priority)))
+	sb.WriteByte(' ')
+	sb.WriteString(rd.Target)
+	for _, p := range rd.Value {
 		sb.WriteByte(' ')
 		k := svcb.PairToKey(p)
 		sb.WriteString(svcb.KeyToString(k))
@@ -1136,24 +932,23 @@ func (rd* SVCB) String() string {
 		sb.WriteString(p.String())
 		sb.WriteByte('"')
 	}
-	s := sb.String()
-	builderPool.Put(*sb)
-	return s
+	return sb.String()
 }
 
-// HTTPS RR. See RFC 9460. Everything valid for SVCB applies to HTTPS as well.
-// Except that the HTTPS record is intended for use with the HTTP and HTTPS protocols.
+// HTTPS RR. See RFC 9460.
 type HTTPS struct{ SVCB }
 
-func (rd* HTTPS) String() string { return rr.SVCB.String() }
+func (rd *HTTPS) String() string { return rd.SVCB.String() }
 
 // DELEG RR. See draft https://datatracker.ietf.org/doc/draft-ietf-deleg/.
 type DELEG struct {
 	Value []deleg.Info `dns:"infos"`
 }
 
-func (rd* DELEG) String() string {
-	for _, i := range rr.Value {
+func (rd *DELEG) String() string {
+	sb := builderPool.Get()
+	defer builderPool.Put(sb)
+	for _, i := range rd.Value {
 		sb.WriteByte(' ')
 		k := deleg.InfoToKey(i)
 		sb.WriteString(deleg.KeyToString(k))
@@ -1162,14 +957,12 @@ func (rd* DELEG) String() string {
 		sb.WriteString(i.String())
 		sb.WriteByte('"')
 	}
-	s := sb.String()
-	builderPool.Put(*sb)
-	return s
+	return sb.String()
 }
 
 type DELEGI struct{ DELEG }
 
-func (rd* DELEGI) String() string { return rr.DELEG.String() }
+func (rd *DELEGI) String() string { return rd.DELEG.String() }
 
 // See RFC 9859
 type DSYNC struct {
@@ -1179,35 +972,27 @@ type DSYNC struct {
 	Target string `dns:"domain-name"`
 }
 
-func (rd* DSYNC) String() string {
-	sb.WriteString(TypeToString[rr.Type])
+func (rd *DSYNC) String() string {
+	sb := builderPool.Get()
+	defer builderPool.Put(sb)
+	sb.WriteString(TypeToString[rd.Type])
 	sb.WriteByte(' ')
-	if rr.Scheme == 1 {
+	if rd.Scheme == 1 {
 		sb.WriteString("NOTIFY")
 	} else {
-		sb.WriteString(strconv.Itoa(int(rr.Scheme)))
+		sb.WriteString(strconv.Itoa(int(rd.Scheme)))
 	}
 	sb.WriteByte(' ')
 
-	sb.WriteString(strconv.Itoa(int(rr.Port)))
+	sb.WriteString(strconv.Itoa(int(rd.Port)))
 	sb.WriteByte(' ')
-	sb.WriteString(rr.Target)
+	sb.WriteString(rd.Target)
 
-	s := sb.String()
-	builderPool.Put(*sb)
-	return s
+	return sb.String()
 }
 
 // Meta RRs
 
-// TSIG is the RR the holds the transaction signature of a message. See RFC 2845 and RFC 4635.
-// A TSIG RR when created must have the [ClassANY], algorithm, timesigned, and optianal fudge factor.
-// The owner name is the name of the key. I.e:
-//
-//	tsig := &dns.TSIG{Hdr: dns.Header{Name: "keyname.", Class: dns.ClassANY}, Algorithm: dns.HmacSHA512,
-//			TimeSigned: uint64(time.Now().Unix())}
-//
-// See [NewTSIG] for an easier way of doing this.
 type TSIG struct {
 	Algorithm  string `dns:"domain-name"` // Algorithm is encoded as a name, see HmacSHAXXX contstants.
 	TimeSigned uint64 `dns:"uint48"`
@@ -1220,14 +1005,11 @@ type TSIG struct {
 	OtherData  string `dns:"size-hex:OtherLen"`
 }
 
-func (rd* TSIG) String() string {
-	sprintData(sb, rr.Algorithm, tsigTimeToString(rr.TimeSigned),
-		strconv.Itoa(int(rr.Fudge)), strconv.Itoa(int(rr.MACSize)),
-		strings.ToUpper(rr.MAC), strconv.Itoa(int(rr.OrigID)),
-		strconv.Itoa(int(rr.Error)), strconv.Itoa(int(rr.OtherLen)), rr.OtherData)
-	s := sb.String()
-	builderPool.Put(*sb)
-	return s
+func (rd *TSIG) String() string {
+	return sprintData(sb, rd.Algorithm, tsigTimeToString(rd.TimeSigned),
+		strconv.Itoa(int(rd.Fudge)), strconv.Itoa(int(rd.MACSize)),
+		strings.ToUpper(rd.MAC), strconv.Itoa(int(rd.OrigID)),
+		strconv.Itoa(int(rd.Error)), strconv.Itoa(int(rd.OtherLen)), rd.OtherData)
 }
 
 var builderPool = &pool.Builder{Pool: sync.Pool{New: func() any { return strings.Builder{} }}}

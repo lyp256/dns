@@ -2,12 +2,12 @@ package dns
 
 import (
 	"fmt"
-	"net"
 	"strconv"
 	"strings"
 	"time"
 
 	"codeberg.org/miekg/dns/deleg"
+	"codeberg.org/miekg/dns/rdata"
 	"codeberg.org/miekg/dns/svcb"
 )
 
@@ -189,11 +189,11 @@ const (
 
 // Various constants used in the LOC RR. See RFC 1876.
 const (
-	LOCEquator       = 1 << 31 // RFC 1876, Section 2.
-	LOCPrimemeridian = 1 << 31 // RFC 1876, Section 2.
-	LOCHours         = 60 * 1000
-	LOCDegrees       = 60 * LOCHours
-	LOCAltitudebase  = 100000
+	LOCEquator       = rdata.LOCEquator
+	LOCPrimemeridian = rdata.LOCPrimemeridian
+	LOCHours         = rdata.LOCHours
+	LOCDegrees       = rdata.LOCDegrees
+	LOCAltitudebase  = rdata.LOCAltitudebase
 )
 
 // Different Certificate Types, see RFC 4398, Section 2.1
@@ -230,13 +230,13 @@ const ipv4InIPv6Prefix = "::ffff:"
 
 // NULL RR. See RFC 1035.
 type NULL struct {
-	Hdr  Header
-	Null string `dns:"any"`
+	Hdr Header
+	rdata.NULL
 }
 
 func (rr *NULL) String() string {
 	// There is no presentation format; prefix string with a comment.
-	return ";" + rr.Hdr.String() + rr.Null
+	return ";" + rr.Hdr.String() + rr.NULL.String()
 }
 
 func (*NULL) parse(c *zlexer, origin string) *ParseError {
@@ -258,13 +258,13 @@ func (*NXNAME) parse(c *zlexer, origin string) *ParseError {
 
 // CNAME RR. See RFC 1034.
 type CNAME struct {
-	Hdr    Header
-	Target string `dns:"cdomain-name"`
+	Hdr Header
+	rdata.CNAME
 }
 
 func (rr *CNAME) String() string {
 	sb := sprintHeader(rr)
-	sb.WriteString(rr.Target)
+	sb.WriteString(rr.CNAME.String())
 	s := sb.String()
 	builderPool.Put(*sb)
 	return s
@@ -273,8 +273,7 @@ func (rr *CNAME) String() string {
 // HINFO RR. See RFC 1034.
 type HINFO struct {
 	Hdr Header
-	Cpu string
-	Os  string
+	rdata.HINFO
 }
 
 func (rr *HINFO) String() string {
@@ -288,7 +287,7 @@ func (rr *HINFO) String() string {
 // MB RR. See RFC 1035.
 type MB struct {
 	Hdr Header
-	Mb  string `dns:"cdomain-name"`
+	rdata.MB
 }
 
 func (rr *MB) String() string {
@@ -302,7 +301,7 @@ func (rr *MB) String() string {
 // MG RR. See RFC 1035.
 type MG struct {
 	Hdr Header
-	Mg  string `dns:"cdomain-name"`
+	rdata.MG
 }
 
 func (rr *MG) String() string {
@@ -315,9 +314,8 @@ func (rr *MG) String() string {
 
 // MINFO RR. See RFC 1035.
 type MINFO struct {
-	Hdr   Header
-	Rmail string `dns:"cdomain-name"`
-	Email string `dns:"cdomain-name"`
+	Hdr Header
+	rdata.MINFO
 }
 
 func (rr *MINFO) String() string {
@@ -331,7 +329,7 @@ func (rr *MINFO) String() string {
 // MR RR. See RFC 1035.
 type MR struct {
 	Hdr Header
-	Mr  string `dns:"cdomain-name"`
+	rdata.MR
 }
 
 func (rr *MR) String() string {
@@ -345,7 +343,7 @@ func (rr *MR) String() string {
 // MF RR. See RFC 1035.
 type MF struct {
 	Hdr Header
-	Mf  string `dns:"cdomain-name"`
+	rdata.MF
 }
 
 func (rr *MF) String() string {
@@ -359,7 +357,7 @@ func (rr *MF) String() string {
 // MD RR. See RFC 1035.
 type MD struct {
 	Hdr Header
-	Md  string `dns:"cdomain-name"`
+	rdata.MD
 }
 
 func (rr *MD) String() string {
@@ -372,9 +370,8 @@ func (rr *MD) String() string {
 
 // MX RR. See RFC 1035.
 type MX struct {
-	Hdr        Header
-	Preference uint16
-	Mx         string `dns:"cdomain-name"`
+	Hdr Header
+	rdata.MX
 }
 
 func (rr *MX) String() string {
@@ -387,9 +384,8 @@ func (rr *MX) String() string {
 
 // AFSDB RR. See RFC 1183.
 type AFSDB struct {
-	Hdr      Header
-	Subtype  uint16
-	Hostname string `dns:"domain-name"`
+	Hdr Header
+	rdata.AFSDB
 }
 
 func (rr *AFSDB) String() string {
@@ -402,8 +398,8 @@ func (rr *AFSDB) String() string {
 
 // X25 RR. See RFC 1183, Section 3.1.
 type X25 struct {
-	Hdr         Header
-	PSDNAddress string
+	Hdr Header
+	rdata.X25
 }
 
 func (rr *X25) String() string {
@@ -416,9 +412,8 @@ func (rr *X25) String() string {
 
 // ISDN RR. See RFC 1183, Section 3.2.
 type ISDN struct {
-	Hdr        Header
-	Address    string
-	SubAddress string
+	Hdr Header
+	rdarta.ISDN
 }
 
 func (rr *ISDN) String() string {
@@ -431,9 +426,8 @@ func (rr *ISDN) String() string {
 
 // RT RR. See RFC 1183, Section 3.3.
 type RT struct {
-	Hdr        Header
-	Preference uint16
-	Host       string `dns:"domain-name"` // RFC 3597 prohibits compressing records not defined in RFC 1035.
+	Hdr Header
+	rdata.RT
 }
 
 func (rr *RT) String() string {
@@ -447,7 +441,7 @@ func (rr *RT) String() string {
 // NS RR. See RFC 1035.
 type NS struct {
 	Hdr Header
-	Ns  string `dns:"cdomain-name"`
+	rdata.NS
 }
 
 func (rr *NS) String() string {
@@ -461,7 +455,7 @@ func (rr *NS) String() string {
 // PTR RR. See RFC 1035.
 type PTR struct {
 	Hdr Header
-	Ptr string `dns:"cdomain-name"`
+	rdata.PTR
 }
 
 func (rr *PTR) String() string {
@@ -474,9 +468,8 @@ func (rr *PTR) String() string {
 
 // RP RR. See RFC 1138, Section 2.2.
 type RP struct {
-	Hdr  Header
-	Mbox string `dns:"domain-name"`
-	Txt  string `dns:"domain-name"`
+	Hdr Header
+	rdata.RP
 }
 
 func (rr *RP) String() string {
@@ -489,14 +482,8 @@ func (rr *RP) String() string {
 
 // SOA RR. See RFC 1035.
 type SOA struct {
-	Hdr     Header
-	Ns      string `dns:"cdomain-name"`
-	Mbox    string `dns:"cdomain-name"`
-	Serial  uint32
-	Refresh uint32
-	Retry   uint32
-	Expire  uint32
-	Minttl  uint32
+	Hdr Header
+	rdata.SOA
 }
 
 func (rr *SOA) String() string {
@@ -515,7 +502,7 @@ func (rr *SOA) String() string {
 // TXT RR. See RFC 1035.
 type TXT struct {
 	Hdr Header
-	Txt []string `dns:"txt"`
+	rdata.TXT
 }
 
 func (rr *TXT) String() string {
@@ -529,7 +516,7 @@ func (rr *TXT) String() string {
 // SPF RR. See RFC 4408, Section 3.1.1.
 type SPF struct {
 	Hdr Header
-	Txt []string `dns:"txt"`
+	rdata.SPF
 }
 
 func (rr *SPF) String() string {
@@ -543,7 +530,7 @@ func (rr *SPF) String() string {
 // AVC RR. See https://www.iana.org/assignments/dns-parameters/AVC/avc-completed-template.
 type AVC struct {
 	Hdr Header
-	Txt []string `dns:"txt"`
+	rdata.AVC
 }
 
 func (rr *AVC) String() string {
@@ -556,11 +543,8 @@ func (rr *AVC) String() string {
 
 // SRV RR. See RFC 2782.
 type SRV struct {
-	Hdr      Header
-	Priority uint16
-	Weight   uint16
-	Port     uint16
-	Target   string `dns:"domain-name"`
+	Hdr Header
+	rdata.SRV
 }
 
 func (rr *SRV) String() string {
@@ -575,13 +559,8 @@ func (rr *SRV) String() string {
 
 // NAPTR RR. See RFC 2915.
 type NAPTR struct {
-	Hdr         Header
-	Order       uint16
-	Preference  uint16
-	Flags       string
-	Service     string
-	Regexp      string
-	Replacement string `dns:"domain-name"`
+	Hdr Header
+	rdata.NAPTR
 }
 
 func (rr *NAPTR) String() string {
@@ -612,11 +591,8 @@ func (rr *NAPTR) String() string {
 
 // CERT RR. See RFC 4398.
 type CERT struct {
-	Hdr         Header
-	Type        uint16
-	KeyTag      uint16
-	Algorithm   uint8
-	Certificate string `dns:"base64"`
+	Hdr Header
+	rdata.CERT
 }
 
 func (rr *CERT) String() string {
@@ -646,8 +622,8 @@ func (rr *CERT) String() string {
 
 // DNAME RR. See RFC 2672.
 type DNAME struct {
-	Hdr    Header
-	Target string `dns:"domain-name"`
+	Hdr Header
+	rdata.DNAME
 }
 
 func (rr *DNAME) String() string {
@@ -661,7 +637,7 @@ func (rr *DNAME) String() string {
 // A RR. See RFC 1035.
 type A struct {
 	Hdr Header
-	A   net.IP `dns:"a"`
+	rdata.A
 }
 
 func (rr *A) String() string {
@@ -679,8 +655,8 @@ func (rr *A) String() string {
 
 // AAAA RR. See RFC 3596.
 type AAAA struct {
-	Hdr  Header
-	AAAA net.IP `dns:"aaaa"`
+	Hdr Header
+	rdata.AAAA
 }
 
 func (rr *AAAA) String() string {
@@ -707,10 +683,8 @@ func (rr *AAAA) String() string {
 
 // PX RR. See RFC 2163.
 type PX struct {
-	Hdr        Header
-	Preference uint16
-	Map822     string `dns:"domain-name"`
-	Mapx400    string `dns:"domain-name"`
+	Hdr Header
+	rdata.PX
 }
 
 func (rr *PX) String() string {
@@ -723,10 +697,8 @@ func (rr *PX) String() string {
 
 // GPOS RR. See RFC 1712.
 type GPOS struct {
-	Hdr       Header
-	Longitude string
-	Latitude  string
-	Altitude  string
+	Hdr Header
+	rdata.GPOS
 }
 
 func (rr *GPOS) String() string {
@@ -739,36 +711,8 @@ func (rr *GPOS) String() string {
 
 // LOC RR. See RFC 1876.
 type LOC struct {
-	Hdr       Header
-	Version   uint8
-	Size      uint8
-	HorizPre  uint8
-	VertPre   uint8
-	Latitude  uint32
-	Longitude uint32
-	Altitude  uint32
-}
-
-// cmToM takes a cm value expressed in RFC 1876 SIZE mantissa/exponent
-// format and returns a string in m (two decimals for the cm).
-func cmToM(x uint8) string {
-	m := x & 0xf0 >> 4
-	e := x & 0x0f
-
-	if e < 2 {
-		if e == 1 {
-			m *= 10
-		}
-
-		return fmt.Sprintf("0.%02d", m)
-	}
-
-	s := fmt.Sprintf("%d", m)
-	for e > 2 {
-		s += "0"
-		e--
-	}
-	return s
+	Hdr Header
+	rdata.LOC
 }
 
 func (rr *LOC) String() string {
@@ -831,16 +775,8 @@ func NewSIG0() *SIG {
 
 // RRSIG RR. See RFC 4034 and RFC 3755.
 type RRSIG struct {
-	Hdr         Header
-	TypeCovered uint16
-	Algorithm   uint8
-	Labels      uint8
-	OrigTTL     uint32
-	Expiration  uint32
-	Inception   uint32
-	KeyTag      uint16
-	SignerName  string `dns:"domain-name"`
-	Signature   string `dns:"base64"`
+	Hdr Header
+	rdata.RRSIG
 }
 
 func (rr *RRSIG) String() string {
@@ -881,9 +817,8 @@ type NXT struct{ NSEC }
 
 // NSEC RR. See RFC 4034 and RFC 3755.
 type NSEC struct {
-	Hdr        Header
-	NextDomain string   `dns:"domain-name"`
-	TypeBitMap []uint16 `dns:"nsec"`
+	Hdr Header
+	rdata.NSEC
 }
 
 func (rr *NSEC) String() string {
@@ -913,11 +848,8 @@ type CDS struct{ DS }
 
 // DS RR. See RFC 4034 and RFC 3658.
 type DS struct {
-	Hdr        Header
-	KeyTag     uint16
-	Algorithm  uint8
-	DigestType uint8
-	Digest     string `dns:"hex"`
+	Hdr Header
+	rdata.DS
 }
 
 func (rr *DS) String() string {
@@ -933,9 +865,8 @@ func (rr *DS) String() string {
 
 // KX RR. See RFC 2230.
 type KX struct {
-	Hdr        Header
-	Preference uint16
-	Exchanger  string `dns:"domain-name"`
+	Hdr Header
+	rdata.KX
 }
 
 func (rr *KX) String() string {
@@ -948,11 +879,8 @@ func (rr *KX) String() string {
 
 // TA RR. See http://www.watson.org/~weiler/INI1999-19.pdf.
 type TA struct {
-	Hdr        Header
-	KeyTag     uint16
-	Algorithm  uint8
-	DigestType uint8
-	Digest     string `dns:"hex"`
+	Hdr Header
+	rdata.TA
 }
 
 func (rr *TA) String() string {
@@ -968,9 +896,8 @@ func (rr *TA) String() string {
 
 // TALINK RR. See https://www.iana.org/assignments/dns-parameters/TALINK/talink-completed-template.
 type TALINK struct {
-	Hdr          Header
-	PreviousName string `dns:"domain-name"`
-	NextName     string `dns:"domain-name"`
+	Hdr Header
+	rdata.TALINK
 }
 
 func (rr *TALINK) String() string {
@@ -983,10 +910,8 @@ func (rr *TALINK) String() string {
 
 // SSHFP RR. See RFC 4255.
 type SSHFP struct {
-	Hdr         Header
-	Algorithm   uint8
-	Type        uint8
-	FingerPrint string `dns:"hex"`
+	Hdr Header
+	rdata.SSHFP
 }
 
 func (rr *SSHFP) String() string {
@@ -1007,11 +932,8 @@ type CDNSKEY struct{ DNSKEY }
 
 // DNSKEY RR. See RFC 4034 and RFC 3755.
 type DNSKEY struct {
-	Hdr       Header
-	Flags     uint16
-	Protocol  uint8
-	Algorithm uint8
-	PublicKey string `dns:"base64"`
+	Hdr Header
+	rdata.DNSKEY
 }
 
 func (rr *DNSKEY) String() string {
@@ -1038,11 +960,8 @@ func NewDNSKEY(z string, algorithm uint8) *DNSKEY {
 
 // RKEY RR. See https://www.iana.org/assignments/dns-parameters/RKEY/rkey-completed-template.
 type RKEY struct {
-	Hdr       Header
-	Flags     uint16
-	Protocol  uint8
-	Algorithm uint8
-	PublicKey string `dns:"base64"`
+	Hdr Header
+	rdata.RKEY
 }
 
 func (rr *RKEY) String() string {
@@ -1059,7 +978,7 @@ func (rr *RKEY) String() string {
 // NSAPPTR RR. See RFC 1348.
 type NSAPPTR struct {
 	Hdr Header
-	Ptr string `dns:"domain-name"`
+	rdata.NSAPPTR
 }
 
 func (rr *NSAPPTR) String() string {
@@ -1072,15 +991,8 @@ func (rr *NSAPPTR) String() string {
 
 // NSEC3 RR. See RFC 5155.
 type NSEC3 struct {
-	Hdr        Header
-	Hash       uint8
-	Flags      uint8
-	Iterations uint16
-	SaltLength uint8
-	Salt       string `dns:"size-hex:SaltLength"`
-	HashLength uint8
-	NextDomain string   `dns:"size-base32:HashLength"`
-	TypeBitMap []uint16 `dns:"nsec"`
+	Hdr Header
+	rdata.NSEC3
 }
 
 func (rr *NSEC3) String() string {
@@ -1108,12 +1020,8 @@ func (rr *NSEC3) Len() int {
 
 // NSEC3PARAM RR. See RFC 5155.
 type NSEC3PARAM struct {
-	Hdr        Header
-	Hash       uint8
-	Flags      uint8
-	Iterations uint16
-	SaltLength uint8
-	Salt       string `dns:"size-hex:SaltLength"`
+	Hdr Header
+	rdata.NSEC3PARAM
 }
 
 func (rr *NSEC3PARAM) String() string {
@@ -1130,16 +1038,8 @@ func (rr *NSEC3PARAM) String() string {
 
 // TKEY RR. See RFC 2930.
 type TKEY struct {
-	Hdr        Header
-	Algorithm  string `dns:"domain-name"`
-	Inception  uint32
-	Expiration uint32
-	Mode       uint16
-	Error      uint16
-	KeySize    uint16
-	Key        string `dns:"size-hex:KeySize"`
-	OtherLen   uint16
-	OtherData  string `dns:"size-hex:OtherLen"`
+	Hdr Header
+	rdata.TKEY
 }
 
 // TKEY has no official presentation format, but this will suffice.
@@ -1162,7 +1062,8 @@ func (rr *TKEY) String() string {
 
 // RFC3597 represents an unknown/generic RR. See RFC 3597.
 type RFC3597 struct {
-	Hdr   Header
+	Hdr Header
+	// rdata.RFC3597 ?? TODO
 	Rdata string `dns:"hex"`
 }
 
@@ -1188,10 +1089,8 @@ func (rr *RFC3597) String() string {
 
 // URI RR. See RFC 7553.
 type URI struct {
-	Hdr      Header
-	Priority uint16
-	Weight   uint16
-	Target   string `dns:"any"` // Target is to be parsed as a sequence of character encoded octets according to RFC 3986.
+	Hdr Header
+	rdata.URI
 }
 
 func (rr *URI) String() string {
@@ -1204,8 +1103,8 @@ func (rr *URI) String() string {
 
 // DHCID RR. See RFC 4701.
 type DHCID struct {
-	Hdr    Header
-	Digest string `dns:"base64"`
+	Hdr Header
+	rdata.DHCID
 }
 
 func (rr *DHCID) String() string {
@@ -1218,11 +1117,8 @@ func (rr *DHCID) String() string {
 
 // TLSA RR. See RFC 6698.
 type TLSA struct {
-	Hdr          Header
-	Usage        uint8
-	Selector     uint8
-	MatchingType uint8
-	Certificate  string `dns:"hex"`
+	Hdr Header
+	rdata.TLSA
 }
 
 func (rr *TLSA) String() string {
@@ -1238,11 +1134,8 @@ func (rr *TLSA) String() string {
 
 // SMIMEA RR. See RFC 8162.
 type SMIMEA struct {
-	Hdr          Header
-	Usage        uint8
-	Selector     uint8
-	MatchingType uint8
-	Certificate  string `dns:"hex"`
+	Hdr Header
+	rdata.SMIMEA
 }
 
 func (rr *SMIMEA) String() string {
@@ -1262,13 +1155,8 @@ func (rr *SMIMEA) String() string {
 
 // HIP RR. See RFC 8005.
 type HIP struct {
-	Hdr                Header
-	HitLength          uint8
-	PublicKeyAlgorithm uint8
-	PublicKeyLength    uint16
-	Hit                string   `dns:"size-hex:HitLength"`
-	PublicKey          string   `dns:"size-base64:PublicKeyLength"`
-	RendezvousServers  []string `dns:"domain-name"`
+	Hdr Header
+	rdata.HIP
 }
 
 func (rr *HIP) String() string {
@@ -1285,8 +1173,8 @@ func (rr *HIP) String() string {
 
 // NINFO RR. See https://www.iana.org/assignments/dns-parameters/NINFO/ninfo-completed-template.
 type NINFO struct {
-	Hdr    Header
-	ZSData []string `dns:"txt"`
+	Hdr Header
+	rdata.NINFO
 }
 
 func (rr *NINFO) String() string {
@@ -1299,9 +1187,8 @@ func (rr *NINFO) String() string {
 
 // NID RR. See RFC 6742.
 type NID struct {
-	Hdr        Header
-	Preference uint16
-	NodeID     uint64
+	Hdr Header
+	rdata.NID
 }
 
 func (rr *NID) String() string {
@@ -1323,9 +1210,8 @@ func (rr *NID) String() string {
 
 // L32 RR, See RFC 6742.
 type L32 struct {
-	Hdr        Header
-	Preference uint16
-	Locator32  net.IP `dns:"a"`
+	Hdr Header
+	rdata.L32
 }
 
 func (rr *L32) String() string {
@@ -1345,9 +1231,8 @@ func (rr *L32) String() string {
 
 // L64 RR, See RFC 6742.
 type L64 struct {
-	Hdr        Header
-	Preference uint16
-	Locator64  uint64
+	Hdr Header
+	rdata.L64
 }
 
 func (rr *L64) String() string {
@@ -1369,9 +1254,8 @@ func (rr *L64) String() string {
 
 // LP RR. See RFC 6742.
 type LP struct {
-	Hdr        Header
-	Preference uint16
-	Fqdn       string `dns:"domain-name"`
+	Hdr Header
+	rdata.LP
 }
 
 func (rr *LP) String() string {
@@ -1384,26 +1268,24 @@ func (rr *LP) String() string {
 
 // EUI48 RR. See RFC 7043.
 type EUI48 struct {
-	Hdr     Header
-	Address uint64 `dns:"uint48"`
+	Hdr Header
+	rdata.EUI48
 }
 
 func (rr *EUI48) String() string { return rr.Hdr.String() + euiToString(rr.Address, 48) }
 
 // EUI64 RR. See RFC 7043.
 type EUI64 struct {
-	Hdr     Header
-	Address uint64
+	Hdr Header
+	rdata.EUI64
 }
 
 func (rr *EUI64) String() string { return rr.Hdr.String() + euiToString(rr.Address, 64) }
 
 // CAA RR. See RFC 6844.
 type CAA struct {
-	Hdr   Header
-	Flag  uint8
-	Tag   string
-	Value string `dns:"any"` // Value is the character-string encoding of the value field as specified in RFC 1035, Section 5.1.
+	Hdr Header
+	rdata.CAA
 }
 
 func (rr *CAA) String() string {
@@ -1417,7 +1299,7 @@ func (rr *CAA) String() string {
 // UID RR. Deprecated, IANA-Reserved.
 type UID struct {
 	Hdr Header
-	Uid uint32
+	rdata.UID
 }
 
 func (rr *UID) String() string {
@@ -1431,7 +1313,7 @@ func (rr *UID) String() string {
 // GID RR. Deprecated, IANA-Reserved.
 type GID struct {
 	Hdr Header
-	Gid uint32
+	rdata.GID
 }
 
 func (rr *GID) String() string {
@@ -1444,8 +1326,8 @@ func (rr *GID) String() string {
 
 // UINFO RR. Deprecated, IANA-Reserved.
 type UINFO struct {
-	Hdr   Header
-	Uinfo string
+	Hdr Header
+	rdata.UINFO
 }
 
 func (rr *UINFO) String() string {
@@ -1458,8 +1340,8 @@ func (rr *UINFO) String() string {
 
 // EID RR. See http://ana-3.lcs.mit.edu/~jnc/nimrod/dns.txt.
 type EID struct {
-	Hdr      Header
-	Endpoint string `dns:"hex"`
+	Hdr Header
+	rdata.EID
 }
 
 func (rr *EID) String() string {
@@ -1472,8 +1354,8 @@ func (rr *EID) String() string {
 
 // NIMLOC RR. See http://ana-3.lcs.mit.edu/~jnc/nimrod/dns.txt.
 type NIMLOC struct {
-	Hdr     Header
-	Locator string `dns:"hex"`
+	Hdr Header
+	rdata.NIMLOC
 }
 
 func (rr *NIMLOC) String() string {
@@ -1486,8 +1368,8 @@ func (rr *NIMLOC) String() string {
 
 // OPENPGPKEY RR. See RFC 7929.
 type OPENPGPKEY struct {
-	Hdr       Header
-	PublicKey string `dns:"base64"`
+	Hdr Header
+	rdata.OPENPGPKEY
 }
 
 func (rr *OPENPGPKEY) String() string {
@@ -1500,10 +1382,8 @@ func (rr *OPENPGPKEY) String() string {
 
 // CSYNC RR. See RFC 7477.
 type CSYNC struct {
-	Hdr        Header
-	Serial     uint32
-	Flags      uint16
-	TypeBitMap []uint16 `dns:"nsec"`
+	Hdr Header
+	rdata.CSYNC
 }
 
 func (rr *CSYNC) String() string {
@@ -1527,11 +1407,8 @@ func (rr *CSYNC) Len() int {
 
 // ZONEMD RR, RFC 8976.
 type ZONEMD struct {
-	Hdr    Header
-	Serial uint32
-	Scheme uint8
-	Hash   uint8
-	Digest string `dns:"hex"`
+	Hdr Header
+	rdata.ZONEMD
 }
 
 func (rr *ZONEMD) String() string {
@@ -1568,17 +1445,15 @@ var _ RR = &OPT{}
 // RESINFO RR. See RFC 9606.
 type RESINFO struct {
 	Hdr Header
-	Txt []string `dns:"txt"`
+	rdata.RESINFO
 }
 
 func (rr *RESINFO) String() string { return rr.Hdr.String() + sprintTxt(rr.Txt) }
 
 // SVCB RR. See RFC 9460.
 type SVCB struct {
-	Hdr      Header
-	Priority uint16      // If zero, Value must be empty or discarded by the user of this library.
-	Target   string      `dns:"domain-name"`
-	Value    []svcb.Pair `dns:"pairs"`
+	Hdr Header
+	rdata.SVCB
 }
 
 func (rr *SVCB) String() string {
@@ -1606,8 +1481,8 @@ func (rr *HTTPS) String() string { return rr.SVCB.String() }
 
 // DELEG RR. See draft https://datatracker.ietf.org/doc/draft-ietf-deleg/.
 type DELEG struct {
-	Hdr   Header
-	Value []deleg.Info `dns:"infos"`
+	Hdr Header
+	rdata.DELEG
 }
 
 func (rr *DELEG) String() string {
@@ -1632,11 +1507,8 @@ func (rr *DELEGI) String() string { return rr.DELEG.String() }
 
 // See RFC 9859
 type DSYNC struct {
-	Hdr    Header
-	Type   uint16
-	Scheme uint8
-	Port   uint16
-	Target string `dns:"domain-name"`
+	Hdr Header
+	rdata.DSYNC
 }
 
 func (rr *DSYNC) String() string {
@@ -1704,16 +1576,8 @@ func (*IXFR) parse(c *zlexer, origin string) *ParseError {
 //
 // See [NewTSIG] for an easier way of doing this.
 type TSIG struct {
-	Hdr        Header
-	Algorithm  string `dns:"domain-name"` // Algorithm is encoded as a name, see HmacSHAXXX contstants.
-	TimeSigned uint64 `dns:"uint48"`
-	Fudge      uint16
-	MACSize    uint16
-	MAC        string `dns:"size-hex:MACSize"`
-	OrigID     uint16 // OrigID is the original message ID, when creating a TSIG this should be set to the message ID.
-	Error      uint16
-	OtherLen   uint16
-	OtherData  string `dns:"size-hex:OtherLen"`
+	Hdr Header
+	rdata.TSIG
 }
 
 func (rr *TSIG) String() string {
