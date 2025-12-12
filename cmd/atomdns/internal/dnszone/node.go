@@ -1,8 +1,6 @@
 package dnszone
 
 import (
-	"strings"
-
 	"codeberg.org/miekg/dns"
 )
 
@@ -17,17 +15,9 @@ type Restart struct {
 // A Node is a DNS node in the tree.
 type Node struct {
 	Name string
-	RRs  []dns.RR // all the rrs with owner name 'name'.
-}
-
-func (n *Node) String() string {
-	// TODO(miek): builderPool for all of these?
-	sb := strings.Builder{}
-	for i := range n.RRs {
-		sb.WriteString(n.RRs[i].String())
-		sb.WriteByte('\n')
-	}
-	return sb.String()
+	TTL  uint32
+	Type uint16
+	RRs  []dns.RDATA // all the rrs with owner name 'name'.
 }
 
 // Less compares nodes a, b by Name and returns true if a is less than b.
