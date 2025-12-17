@@ -61,6 +61,8 @@ func (rr *YO) Unpack(data []byte) error {
 	return nil
 }
 
+func (rr *YO) OptionUnpack(s *cryptobyte.String) error { return nil }
+
 // Parser interface.
 func (rr *YO) Parse(tokens []string, _ string) error {
 	if len(tokens) < 2 { // no rdata

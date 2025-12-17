@@ -7,6 +7,7 @@ import (
 	"sync/atomic"
 
 	"codeberg.org/miekg/dns/pool"
+	"golang.org/x/crypto/cryptobyte"
 )
 
 //go:generate go run rr_generate.go
@@ -79,6 +80,7 @@ type Comparer interface {
 }
 
 // The Packer interface defines the Pack and Unpack methods that are used to convert RRs to and from wire format.
+// This interface is also used the EDNS0 pseudo RRs.
 type Packer interface {
 	// Pack packs the RR into msg at offset off. This method only needs to deals with the RR's rdata, as the
 	// header is taken care off. For examples of such code look in zmsg.go. The returned int is the new offset in
@@ -86,6 +88,9 @@ type Packer interface {
 	Pack(msg []byte, off int) (int, error)
 	// Unpack unpacks the RR. Data is the byte slice that should contain the all the data for the RR.
 	Unpack(data []byte) error
+	// OptionUnpack is for unpack EDNS0 pseudo RRs. If you are adding an external RR you can make this method
+	// a noop, and vice versa for Unpack.
+	OptionUnpack(s *cryptobyte.String) error
 }
 
 // Parser is used for custom RR types that are parsed from their text presentation.
