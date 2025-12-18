@@ -34,7 +34,7 @@ log {
 Where:
 
 - **CTX** is a context key like `geoip/city`. A non-existing context key is silently ignored. Adding default
-  keys (`ecs/addr` and `id/id`) will error.
+  keys (`ecs/addr` and `id/id`) will error. Each handler key (i.e. `geoip`) is put in its own logging group.
 
 A typical example looks like this:
 

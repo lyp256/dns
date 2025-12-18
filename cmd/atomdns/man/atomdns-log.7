@@ -52,7 +52,7 @@ Where:
 
 .IP \(bu 4
 \fBCTX\fP is a context key like \fB\fCgeoip/city\fR. A non\-existing context key is silently ignored. Adding default
-keys (\fB\fCecs/addr\fR and \fB\fCid/id\fR) will error.
+keys (\fB\fCecs/addr\fR and \fB\fCid/id\fR) will error. Each handler key (i.e. \fB\fCgeoip\fR) is put in its own logging group.
 
 
 .PP
@@ -118,7 +118,9 @@ example.org. {
     geoip {
         city testdata/GeoIPCity.dat
     }
-    log
+    log {
+        geoip/city
+    }
     whoami
 }
 
