@@ -381,9 +381,28 @@ func (m *Msg) unpack(dh header, msg, msgBuf []byte) error {
 
 	m.Pseudo, m.Stateful = nil, nil // we append here, so don't want carry stuff from before with us
 
+	// Check for m.Extra TSIG and SIG(0) and move them to pseudo. This MUST be the the last RR in the extra section.
+	// Now we should also error out on having these both. TODO(miek): flag protocol error?
+	var (
+		sRR []RR
+		j   int
+	)
+	if last := len(m.Extra); last > 0 {
+		if _, ok := m.Extra[last-1].(*TSIG); ok {
+			sRR = append(sRR, m.Extra[last-1])
+			j++
+		}
+	}
+	if last := len(m.Extra); last > 0 {
+		if _, ok := m.Extra[last-1].(*SIG); ok {
+			sRR = append(sRR, m.Extra[last-j-1])
+			j++
+		}
+	}
+	m.ps = uint8(j)
+
 	// Check for the OPT RR and remove it entirely, unpack the OPT for option codes and put those in the Pseudo
 	// section. Any TSIG and SIG0 records will also be put in the pseudo section, but after the options.
-	j := 0
 	for i := 0; i < len(m.Extra)-j; i++ {
 		if opt, ok := m.Extra[i].(*OPT); ok {
 			// move to end, so it can be removed later and unpack the opt for the settings.
@@ -401,30 +420,13 @@ func (m *Msg) unpack(dh header, msg, msgBuf []byte) error {
 				m.Pseudo[i] = RR(opt.Options[i])
 			}
 
-			m.Extra[len(m.Extra)-j-1] = m.Extra[i]
+			m.Extra[i], m.Extra[len(m.Extra)-j-1] = m.Extra[len(m.Extra)-j-1], m.Extra[i]
 			j++
 		}
 	}
 	// remove the OPT RR
 	m.Extra = m.Extra[:len(m.Extra)-j]
-	m.ps = 0
-
-	// Check for m.Extra TSIG and SIG(0) and move them to pseudo. This MUST be the the last RR in the extra section.
-	// Now we should also error out on having these both. TODO(miek): flag protocol error?
-	if last := len(m.Extra); last > 0 {
-		if _, ok := m.Extra[last-1].(*TSIG); ok {
-			m.ps++
-			m.Pseudo = append(m.Pseudo, m.Extra[last-1])
-			m.Extra = m.Extra[:last-1]
-		}
-	}
-	if last := len(m.Extra); last > 0 {
-		if _, ok := m.Extra[last-1].(*SIG); ok {
-			m.ps++
-			m.Pseudo = append(m.Pseudo, m.Extra[last-1])
-			m.Extra = m.Extra[:last-1]
-		}
-	}
+	m.Pseudo = append(m.Pseudo, sRR...)
 
 	if !s.Empty() {
 		return unpack.Errorf("%d more octets", len(s))
