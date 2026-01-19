@@ -141,13 +141,17 @@ func TestRetrieveModify(t *testing.T) {
 	}
 
 	// Modify the response
-	// Uppercase ownername
+	// Uppercase ownername and change TTL
 	// Note: We are modifying the RR returned by Retrieve.
 	// If Retrieve returns a pointer to the Zone's RR, this will modify the Zone.
 	resp.Answer[0].Header().Name = "WWW.MIEK.NL."
+	resp.Answer[0].Header().TTL = 60
 
 	// Check if original data is modified
 	if txtRecord.Header().Name != exactName {
-		t.Errorf("Original data modified! Optimization is unsafe. %s != %s", txtRecord.Header().Name, exactName)
+		t.Errorf("Original name modified! Optimization is unsafe. %s != %s", txtRecord.Header().Name, exactName)
+	}
+	if txtRecord.Header().TTL != 3600 {
+		t.Errorf("Original TTL modified! Optimization is unsafe. %d != 3600", txtRecord.Header().TTL)
 	}
 }
