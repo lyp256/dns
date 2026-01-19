@@ -279,6 +279,7 @@ func (m *Msg) Pack() error {
 		}
 	}
 	m.Data = m.Data[:off]
+	m.offset = 0
 	return nil
 }
 
@@ -685,9 +686,13 @@ func (m *Msg) Read(p []byte) (n int, err error) {
 			return 0, err
 		}
 	}
-	m.offset = 0
 
-	n = copy(p, m.Data)
+	if int(m.offset) >= len(m.Data) {
+		return 0, io.EOF
+	}
+
+	n = copy(p, m.Data[m.offset:])
+	m.offset += uint16(n)
 	return n, nil
 }
 
