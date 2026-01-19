@@ -81,8 +81,8 @@ func TestRetrieveCloning(t *testing.T) {
 
 	// Compare pointers
 	gotRR := resp.Answer[0]
-	if gotRR != aRecord {
-		t.Errorf("Expected exact match to return original RR pointer (no clone), but got different pointer. Optimization failed.")
+	if gotRR == aRecord {
+		t.Errorf("Expected exact match to return CLONED RR pointer for safety, but got original pointer.")
 	}
 
 	// Test Wildcard Match (Should be cloned)
@@ -107,5 +107,47 @@ func TestRetrieveCloning(t *testing.T) {
 	}
 	if txtRecord.Header().Name != wildName {
 		t.Errorf("Original wildcard record name modified! Zone corrupted! Got %s", txtRecord.Header().Name)
+	}
+}
+
+func TestRetrieveModify(t *testing.T) {
+	origin := "miek.nl."
+	z := &mockZone{
+		data:   make(map[string]*Node),
+		origin: origin,
+	}
+
+	// Setup Exact Match
+	exactName := "www.miek.nl."
+	txtRecord := &dns.TXT{
+		Hdr: dns.Header{Name: exactName, Class: dns.ClassINET, TTL: 3600},
+		TXT: rdata.TXT{Txt: []string{"Hello world"}},
+	}
+	exactNode := &Node{
+		Name: exactName,
+		RRs:  []dns.RR{txtRecord},
+	}
+	z.Set(exactNode)
+
+	req := new(dns.Msg)
+	q := new(dns.TXT)
+	q.Hdr.Name = exactName
+	q.Hdr.Class = dns.ClassINET
+	req.Question = []dns.RR{q}
+
+	resp := Retrieve(z, req, nil)
+	if len(resp.Answer) != 1 {
+		t.Fatalf("Expected 1 answer, got %d", len(resp.Answer))
+	}
+
+	// Modify the response
+	// Uppercase ownername
+	// Note: We are modifying the RR returned by Retrieve.
+	// If Retrieve returns a pointer to the Zone's RR, this will modify the Zone.
+	resp.Answer[0].Header().Name = "WWW.MIEK.NL."
+
+	// Check if original data is modified
+	if txtRecord.Header().Name != exactName {
+		t.Errorf("Original data modified! Optimization is unsafe. %s != %s", txtRecord.Header().Name, exactName)
 	}
 }
