@@ -20,9 +20,7 @@ import (
 func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	m, err := dnshttp.Request(r)
 	if err != nil {
-		if slog.Default().Enabled(context.Background(), slog.LevelDebug) {
-			slog.Debug("Failed to convert http request", "server", "doh", "error", err) // todo keep log debug here?
-		}
+		slog.Debug("Failed to convert http request", "server", "doh", "error", err) // todo keep log debug here?
 		h.MsgInvalidFunc(m, err)
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return

@@ -23,7 +23,7 @@ func (g *Geoip) HandlerFunc(next dns.HandlerFunc) dns.HandlerFunc {
 	return dns.HandlerFunc(func(ctx context.Context, w dns.ResponseWriter, r *dns.Msg) {
 		ip, _ := netip.ParseAddr(dnsutil.RemoteIP(w))
 		if x := dnsctx.Addr(ctx, "etc/address"); x.IsValid() {
-			log().Debug("Using 'ecs/address'", slog.String("address", x.String()))
+			log().Debug("Using 'ecs/address'", "address", logAddr{x})
 			ip = x
 		}
 
@@ -36,24 +36,24 @@ func (g *Geoip) HandlerFunc(next dns.HandlerFunc) dns.HandlerFunc {
 		case true:
 			if g.City != nil {
 				if city, err = g.City.City(ip); err != nil {
-					log().Debug("Lookup failed", Err(err))
+					log().Debug("Lookup failed", "error", err)
 				}
 			}
 			if g.Asn != nil {
 				if asn, err = g.Asn.ASN(ip); err != nil {
-					log().Debug("Lookup failed", Err(err))
+					log().Debug("Lookup failed", "error", err)
 				}
 			}
 
 		case false:
 			if g.City6 != nil {
 				if city, err = g.City6.City(ip); err != nil {
-					log().Debug("Lookup failed", Err(err))
+					log().Debug("Lookup failed", "error", err)
 				}
 			}
 			if g.Asn6 != nil {
 				if asn, err = g.Asn6.ASN(ip); err != nil {
-					log().Debug("Lookup failed", Err(err))
+					log().Debug("Lookup failed", "error", err)
 				}
 			}
 		}
@@ -80,3 +80,7 @@ func (g *Geoip) HandlerFunc(next dns.HandlerFunc) dns.HandlerFunc {
 		next.ServeDNS(ctx, w, r)
 	})
 }
+
+type logAddr struct{ netip.Addr }
+
+func (a logAddr) LogValue() slog.Value { return slog.StringValue(a.String()) }
