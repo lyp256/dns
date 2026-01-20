@@ -42,7 +42,10 @@ func (d *Dbfile) Setup(co *dnsserver.Controller) error {
 	}
 
 	for _, z := range co.Keys() {
-		d.Zones[dnsutil.Canonical(z)] = zone.New(z, d.Path)
+		origin := dnsutil.Canonical(z)
+		zn := zone.New(z, d.Path)
+		d.Zones[origin] = zn
+		co.Global.EditableZones[origin] = zn
 	}
 	co.OnStartup(func() error {
 		log().Info("Startup", "reload", filepath.Base(d.Path))

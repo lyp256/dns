@@ -50,6 +50,8 @@ type Global struct {
 
 	Config     string              // path to config file
 	Registered map[string]struct{} // registered zones
+
+	EditableZones map[string]any // zones that can be edited, type is dnszone.Interface
 }
 
 func (g *Global) OnStartup(fn func() error)  { g.onStartup = append(g.onStartup, fn) }

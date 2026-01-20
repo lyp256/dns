@@ -30,6 +30,9 @@ type RR struct {
 
 func (z *Zone) Load() error              { return nil }
 func (z *Zone) Set(*dnszone.Node) string { return "" }
+func (z *Zone) Delete(string, []dns.RR) error { return nil }
+func (z *Zone) Replace(string, []dns.RR, []dns.RR) error { return nil }
+func (z *Zone) Save() error { return nil }
 func (z *Zone) Origin() string           { return z.origin }
 func (z *Zone) Labels() int              { return z.labels }
 

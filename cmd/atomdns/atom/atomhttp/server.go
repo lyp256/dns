@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"codeberg.org/miekg/dns"
+	"codeberg.org/miekg/dns/cmd/atomdns/atom/atomhttp/htmx"
 	"codeberg.org/miekg/dns/cmd/atomdns/handlers/global"
 	"codeberg.org/miekg/dns/cmd/atomdns/internal/reuse"
 	"codeberg.org/miekg/dns/dnshttp"
@@ -67,9 +68,9 @@ func (s *Server) Shutdown(ctx context.Context) error {
 	return nil
 }
 
-func New(addr string, mux *dns.ServeMux, fn dns.InvalidMsgFunc) *Server {
+func New(addr string, mux *dns.ServeMux, g *global.Global, fn dns.InvalidMsgFunc) *Server {
 	s := new(Server)
-	h := newHandler(mux, fn)
+	h := newHandler(mux, g, fn)
 	logger := slog.NewLogLogger(slog.Default().Handler(), slog.LevelError)
 	s.server = &http.Server{Addr: addr, Handler: h, ErrorLog: logger, ReadTimeout: 5 * time.Second}
 	return s
@@ -80,9 +81,10 @@ type handler struct {
 	MsgInvalidFunc dns.InvalidMsgFunc
 }
 
-func newHandler(mux *dns.ServeMux, fn dns.InvalidMsgFunc) *http.ServeMux {
+func newHandler(mux *dns.ServeMux, g *global.Global, fn dns.InvalidMsgFunc) *http.ServeMux {
 	hmux := http.NewServeMux()
 	handler := &handler{mux: mux, MsgInvalidFunc: fn}
 	hmux.Handle("/dns-query", handler)
+	hmux.Handle("/htmx/", &htmx.Handler{Global: g})
 	return hmux
 }

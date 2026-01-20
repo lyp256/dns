@@ -16,6 +16,12 @@ type Interface interface {
 	// Set sets a node in the zone. It must take care to also fill out any empty non-terminals that are
 	// needed.
 	Set(*Node) string
+	// Delete deletes RRs from the zone.
+	Delete(string, []dns.RR) error
+	// Replace replaces RRs in the zone.
+	Replace(string, []dns.RR, []dns.RR) error
+	// Save saves the zone to its backend (e.g. file).
+	Save() error
 	// Apex returns the apex of the zone. If the apex/zone is not there yet, this method must return an empty
 	// node, not nil.
 	Apex() *Node

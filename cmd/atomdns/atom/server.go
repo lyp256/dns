@@ -205,7 +205,7 @@ func New(conf string, r io.Reader) (*Server, error) {
 	for j := range s.httpservers {
 		var i atomic.Uint64
 		N := global.MetricsN
-		s.httpservers[j] = atomhttp.New(global.HttpAddr, s.mux, func(_ *dns.Msg, _ error) {
+		s.httpservers[j] = atomhttp.New(global.HttpAddr, s.mux, global, func(_ *dns.Msg, _ error) {
 			if N == 0 {
 				return
 			}
@@ -220,7 +220,7 @@ func New(conf string, r io.Reader) (*Server, error) {
 		h, p, _ := net.SplitHostPort(global.HttpAddr)
 		if p != "0" && p != "443" {
 			addr := net.JoinHostPort(h, "443")
-			s.httpservers = append(s.httpservers, atomhttp.New(addr, s.mux, func(_ *dns.Msg, _ error) {}))
+			s.httpservers = append(s.httpservers, atomhttp.New(addr, s.mux, global, func(_ *dns.Msg, _ error) {}))
 			s.httpstarted = make(chan error, len(s.httpservers))
 		}
 	}
@@ -236,9 +236,10 @@ func (s *Server) parse(conf string, r io.Reader) (*global.Global, error) {
 
 	certmagic.Default.Logger = zlog.New(false)
 	global := &global.Global{
-		Registered: make(map[string]struct{}),
-		Config:     conf,
-		Root:       func() string { wd, _ := os.Getwd(); return wd }(),
+		Registered:    make(map[string]struct{}),
+		EditableZones: make(map[string]any),
+		Config:        conf,
+		Root:          func() string { wd, _ := os.Getwd(); return wd }(),
 		Addr:       "[::]:53",
 		Limits:     global.Limits{MaxTCPQueries: dns.MaxTCPQueries, Servers: runtime.NumCPU() * 3},
 		TlsAddr:    "[::]:853",
