@@ -124,6 +124,49 @@ func (h *Handler) handleZone(w http.ResponseWriter, r *http.Request, origin stri
 	tmpl.Execute(w, map[string]any{"Origin": origin, "Nodes": nodes})
 }
 
+// validateHostname checks if a hostname follows RFC 952, 1123, 1035, 2181 rules.
+// We don't use dnsutil.IsName() here because it's too permissive - it allows any 8-bit
+// characters that DNS can technically carry (like slashes, special chars), but we want
+// to enforce proper hostname rules for zone file editing (letters, numbers, hyphens only).
+func validateHostname(hostname string) error {
+	// Check total length (253 chars max for FQDN without trailing dot, 255 with wire format overhead)
+	if len(hostname) > 253 {
+		return fmt.Errorf("hostname exceeds 253 characters (limit for DNS names)")
+	}
+
+	// Remove trailing dot for validation
+	hostname = strings.TrimSuffix(hostname, ".")
+
+	if hostname == "" {
+		return fmt.Errorf("hostname cannot be empty")
+	}
+
+	labels := strings.Split(hostname, ".")
+	for _, label := range labels {
+		if len(label) == 0 {
+			return fmt.Errorf("empty label in hostname")
+		}
+		if len(label) > 63 {
+			return fmt.Errorf("label '%s' exceeds 63 characters", label)
+		}
+
+		// Check for valid characters: letters, numbers, hyphens
+		for i, ch := range label {
+			if !((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') ||
+				(ch >= '0' && ch <= '9') || ch == '-') {
+				return fmt.Errorf("invalid character '%c' in label '%s'", ch, label)
+			}
+
+			// Can't start or end with hyphen
+			if ch == '-' && (i == 0 || i == len(label)-1) {
+				return fmt.Errorf("label '%s' cannot start or end with hyphen", label)
+			}
+		}
+	}
+
+	return nil
+}
+
 func (h *Handler) addRecord(w http.ResponseWriter, r *http.Request, z dnszone.Interface) {
 	name := r.FormValue("name")
 	typ := r.FormValue("type")
@@ -134,17 +177,49 @@ func (h *Handler) addRecord(w http.ResponseWriter, r *http.Request, z dnszone.In
 		name = name + "." + z.Origin()
 	}
 
+	// Validate hostname according to RFC rules
+	if err := validateHostname(name); err != nil {
+		w.WriteHeader(http.StatusOK)
+		fmt.Fprintf(w, `<div id="error-message" class="show" hx-swap-oob="true">Invalid hostname: %s</div>`, template.HTMLEscapeString(err.Error()))
+		return
+	}
+
 	rrStr := fmt.Sprintf("%s %s %s %s", name, ttl, typ, content)
 	rr, err := dns.New(rrStr)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		// Return 200 OK with error message in out-of-band swap so htmx processes it
+		w.WriteHeader(http.StatusOK)
+
+		// Clean up error message for user-friendly display
+		errMsg := err.Error()
+		// Remove "dns: bad TYPE TYPE: " prefix
+		errMsg = strings.TrimPrefix(errMsg, "dns: ")
+		if idx := strings.Index(errMsg, "bad "+typ+" "+typ+": "); idx >= 0 {
+			errMsg = "Invalid " + typ + " record data: " + errMsg[idx+len("bad "+typ+" "+typ+": "):]
+		}
+		// Remove line/column info like " at line: 1:36"
+		if idx := strings.Index(errMsg, " at line:"); idx >= 0 {
+			errMsg = errMsg[:idx]
+		}
+		// Remove quotes around values
+		errMsg = strings.ReplaceAll(errMsg, "\"", "")
+
+		fmt.Fprintf(w, `<div id="error-message" class="show" hx-swap-oob="true">%s</div>`, template.HTMLEscapeString(errMsg))
 		return
 	}
 
 	z.Set(&dnszone.Node{Name: rr.Header().Name, RRs: []dns.RR{rr}})
 	z.Save()
 
-	h.renderNodes(w, z)
+	// Render just the new record as a single row (for the target)
+	funcMap := template.FuncMap{
+		"dnsTypeToString": dnsTypeToString,
+		"dnsRRToType":     dns.RRToType,
+		"rrContent":       rrContent,
+		"urlquery":        template.URLQueryEscaper,
+	}
+	tmpl := template.Must(template.New("row").Funcs(funcMap).Parse(singleRowHTML))
+	tmpl.Execute(w, map[string]any{"RR": rr, "Origin": z.Origin()})
 }
 
 func (h *Handler) deleteRecord(w http.ResponseWriter, r *http.Request, z dnszone.Interface) {
@@ -162,20 +237,18 @@ func (h *Handler) deleteRecord(w http.ResponseWriter, r *http.Request, z dnszone
 	w.WriteHeader(http.StatusOK)
 }
 
-func (h *Handler) renderNodes(w http.ResponseWriter, z dnszone.Interface) {
-	nodes := []*dnszone.Node{}
-	z.Walk(func(n *dnszone.Node) bool {
-		nodes = append(nodes, n)
-		return true
-	})
-	funcMap := template.FuncMap{
-		"dnsTypeToString": dnsTypeToString,
-		"dnsRRToType":     dns.RRToType,
-		"rrContent":       rrContent,
-		"urlquery":        template.URLQueryEscaper,
+// Helper functions for templates
+func dnsTypeToString(t uint16) string {
+	return dns.TypeToString[t]
+}
+
+func rrContent(rr dns.RR) string {
+	s := rr.String()
+	parts := strings.Fields(s)
+	if len(parts) > 4 {
+		return strings.Join(parts[4:], " ")
 	}
-	tmpl := template.Must(template.New("nodes").Funcs(funcMap).Parse(nodesHTML))
-	tmpl.Execute(w, map[string]any{"Nodes": nodes, "Origin": z.Origin()})
+	return s
 }
 
 const layoutHTML = `
@@ -186,10 +259,104 @@ const layoutHTML = `
     <script src="https://unpkg.com/htmx.org@1.9.10"></script>
     <style>
         body { font-family: sans-serif; margin: 2em; }
-        table { border-collapse: collapse; width: 100%; }
+        table { border-collapse: collapse; width: 100%; margin-top: 2em; }
         th, td { border: 1px solid #ccc; padding: 0.5em; text-align: left; }
         th { background: #eee; }
-        .form-group { margin-bottom: 1em; }
+        .form-group {
+            margin-bottom: 2em;
+            padding: 1.5em;
+            background: #f9f9f9;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+        }
+        .form-group h3 {
+            margin-top: 0;
+            margin-bottom: 1em;
+            color: #333;
+        }
+        .form-row {
+            display: grid;
+            gap: 1em;
+            margin-bottom: 1em;
+        }
+        .form-row:first-of-type {
+            grid-template-columns: 2fr 1fr;
+        }
+        input[type="text"], input[type="number"], select, textarea {
+            padding: 0.6em;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 1em;
+            font-family: inherit;
+        }
+        textarea {
+            font-family: 'Courier New', monospace;
+            resize: vertical;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        select {
+            cursor: pointer;
+        }
+        button {
+            padding: 0.7em 1.5em;
+            background: #007bff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 500;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        button[hx-delete] {
+            background: #dc3545;
+            padding: 0.4em 0.8em;
+            font-size: 0.9em;
+        }
+        button[hx-delete]:hover {
+            background: #c82333;
+        }
+        td:last-child {
+            text-align: center;
+        }
+        nav {
+            margin-bottom: 1em;
+        }
+        nav a {
+            color: #007bff;
+            text-decoration: none;
+        }
+        nav a:hover {
+            text-decoration: underline;
+        }
+        #error-message {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+            border-radius: 4px;
+            padding: 0.75em 1em;
+            margin-bottom: 1em;
+            display: none;
+        }
+        #error-message.show {
+            display: block;
+        }
+        .field-label {
+            display: block;
+            margin-bottom: 0.3em;
+            font-size: 0.85em;
+            font-weight: 600;
+            color: #555;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        .full-width {
+            width: 100%;
+            box-sizing: border-box;
+        }
     </style>
 </head>
 <body>
@@ -217,18 +384,117 @@ const zoneHTML = `
 <h2>Zone: {{.Origin}}</h2>
 <div class="form-group">
     <h3>Add Record</h3>
-    <form hx-post="/htmx/zone/{{.Origin}}" hx-target="#record-table-body">
-        <input type="text" name="name" placeholder="Name (e.g. www.example.org.)" required>
-        <input type="number" name="ttl" placeholder="TTL" value="3600" required>
-        <select name="type">
-            <option value="A">A</option>
-            <option value="AAAA">AAAA</option>
-            <option value="CNAME">CNAME</option>
-            <option value="TXT">TXT</option>
-            <option value="MX">MX</option>
-        </select>
-        <input type="text" name="content" placeholder="Content" required>
-        <button type="submit">Add</button>
+    <div id="error-message"></div>
+    <form hx-post="/htmx/zone/{{.Origin}}" hx-target="#record-table-body" hx-swap="beforeend" hx-on::after-request="const xhr = event.detail.xhr; if(xhr.responseText.includes('<tr>')) { const errDiv = document.getElementById('error-message'); errDiv.classList.remove('show'); errDiv.textContent = ''; this.reset(); }">
+        <div class="form-row">
+            <div>
+                <label class="field-label">Name</label>
+                <input type="text" name="name" placeholder="Name (e.g. www.example.org.)" class="full-width" required>
+            </div>
+            <div>
+                <label class="field-label">TTL</label>
+                <input type="number" name="ttl" placeholder="TTL" value="3600" style="width: 12ch;" required>
+            </div>
+        </div>
+        <div class="form-row">
+            <div>
+                <label class="field-label">Type</label>
+                <select name="type" id="record-type" class="full-width">
+                <optgroup label="Common Records">
+                    <option value="A">A - IPv4 Address</option>
+                    <option value="AAAA">AAAA - IPv6 Address</option>
+                    <option value="CNAME">CNAME - Canonical Name</option>
+                    <option value="MX">MX - Mail Exchange</option>
+                    <option value="TXT">TXT - Text</option>
+                    <option value="NS">NS - Name Server</option>
+                    <option value="SOA">SOA - Start of Authority</option>
+                    <option value="PTR">PTR - Pointer</option>
+                    <option value="SRV">SRV - Service</option>
+                    <option value="CAA">CAA - Certification Authority Authorization</option>
+                </optgroup>
+                <optgroup label="DNSSEC">
+                    <option value="DNSKEY">DNSKEY - DNS Public Key</option>
+                    <option value="RRSIG">RRSIG - Resource Record Signature</option>
+                    <option value="NSEC">NSEC - Next Secure</option>
+                    <option value="NSEC3">NSEC3 - Next Secure v3</option>
+                    <option value="NSEC3PARAM">NSEC3PARAM - NSEC3 Parameters</option>
+                    <option value="DS">DS - Delegation Signer</option>
+                    <option value="CDS">CDS - Child DS</option>
+                    <option value="CDNSKEY">CDNSKEY - Child DNSKEY</option>
+                    <option value="TLSA">TLSA - TLS Authentication</option>
+                    <option value="SMIMEA">SMIMEA - S/MIME Certificate Association</option>
+                </optgroup>
+                <optgroup label="Modern & Specialized">
+                    <option value="SVCB">SVCB - Service Binding</option>
+                    <option value="HTTPS">HTTPS - HTTPS Service Binding</option>
+                    <option value="SSHFP">SSHFP - SSH Fingerprint</option>
+                    <option value="CERT">CERT - Certificate</option>
+                    <option value="NAPTR">NAPTR - Naming Authority Pointer</option>
+                    <option value="LOC">LOC - Location</option>
+                    <option value="DHCID">DHCID - DHCP Identifier</option>
+                    <option value="URI">URI - Uniform Resource Identifier</option>
+                    <option value="OPENPGPKEY">OPENPGPKEY - OpenPGP Key</option>
+                    <option value="CSYNC">CSYNC - Child-to-Parent Synchronization</option>
+                    <option value="ZONEMD">ZONEMD - Zone Message Digest</option>
+                </optgroup>
+                <optgroup label="Mail & SPF">
+                    <option value="SPF">SPF - Sender Policy Framework</option>
+                    <option value="DNAME">DNAME - Delegation Name</option>
+                </optgroup>
+                <optgroup label="Legacy & Experimental">
+                    <option value="HINFO">HINFO - Host Information</option>
+                    <option value="RP">RP - Responsible Person</option>
+                    <option value="AFSDB">AFSDB - AFS Database</option>
+                    <option value="X25">X25 - X.25 Address</option>
+                    <option value="ISDN">ISDN - ISDN Address</option>
+                    <option value="RT">RT - Route Through</option>
+                    <option value="NSAPPTR">NSAP-PTR - NSAP Pointer</option>
+                    <option value="PX">PX - Pointer to X.400</option>
+                    <option value="GPOS">GPOS - Geographical Position</option>
+                    <option value="KX">KX - Key Exchanger</option>
+                    <option value="MB">MB - Mailbox</option>
+                    <option value="MG">MG - Mail Group</option>
+                    <option value="MINFO">MINFO - Mailbox Information</option>
+                    <option value="MR">MR - Mail Rename</option>
+                    <option value="MF">MF - Mail Forwarder</option>
+                    <option value="MD">MD - Mail Destination</option>
+                    <option value="TALINK">TALINK - Trust Anchor Link</option>
+                    <option value="HIP">HIP - Host Identity Protocol</option>
+                    <option value="NINFO">NINFO - Zone Status Information</option>
+                    <option value="NID">NID - Node Identifier</option>
+                    <option value="L32">L32 - Locator 32-bit</option>
+                    <option value="L64">L64 - Locator 64-bit</option>
+                    <option value="LP">LP - Locator Pointer</option>
+                    <option value="EUI48">EUI48 - EUI-48 Address</option>
+                    <option value="EUI64">EUI64 - EUI-64 Address</option>
+                    <option value="UID">UID - User Identifier</option>
+                    <option value="GID">GID - Group Identifier</option>
+                    <option value="UINFO">UINFO - User Information</option>
+                    <option value="WALLET">WALLET - Cryptocurrency Wallet</option>
+                    <option value="AVC">AVC - Application Visibility and Control</option>
+                    <option value="CLA">CLA - Certification Authority Restriction</option>
+                    <option value="IPN">IPN - Interplanetary Name</option>
+                </optgroup>
+                <optgroup label="Special Use">
+                    <option value="KEY">KEY - Public Key (obsolete, use DNSKEY)</option>
+                    <option value="SIG">SIG - Signature (obsolete, use RRSIG)</option>
+                    <option value="NXT">NXT - Next (obsolete, use NSEC)</option>
+                    <option value="RKEY">RKEY - Resource Key</option>
+                    <option value="TKEY">TKEY - Transaction Key</option>
+                    <option value="TSIG">TSIG - Transaction Signature</option>
+                    <option value="TA">TA - Trust Anchor</option>
+                    <option value="DLV">DLV - DNSSEC Lookaside Validation</option>
+                </optgroup>
+            </select>
+            </div>
+        </div>
+        <div class="form-row">
+            <div>
+                <label class="field-label">Data</label>
+                <textarea name="content" placeholder="Record data (e.g., for MX: 10 mail.example.com.)" rows="3" required></textarea>
+            </div>
+        </div>
+        <button type="submit">Add Record</button>
     </form>
 </div>
 
@@ -242,41 +508,40 @@ const zoneHTML = `
             <th>Actions</th>
         </tr>
     </thead>
-    <tbody id="record-table-body">
-        {{template "nodes" .}}
-    </tbody>
+    {{template "nodes" .}}
 </table>
 {{end}}
 `
 
 const nodesHTML = `
 {{define "nodes"}}
+<tbody id="record-table-body">
 {{$origin := .Origin}}
 {{range .Nodes}}
-    {{range .RRs}}
-    <tr>
-        <td>{{.Header.Name}}</td>
-        <td>{{dnsRRToType . | dnsTypeToString}}</td>
-        <td>{{.Header.TTL}}</td>
-        <td>{{rrContent .}}</td>
-        <td>
-            <button hx-delete="/htmx/zone/{{$origin}}?name={{.Header.Name|urlquery}}&rr={{.String|urlquery}}" hx-target="closest tr" hx-swap="outerHTML">Delete</button>
-        </td>
-    </tr>
-    {{end}}
+{{range .RRs}}
+<tr>
+    <td>{{.Header.Name}}</td>
+    <td>{{dnsRRToType . | dnsTypeToString}}</td>
+    <td>{{.Header.TTL}}</td>
+    <td>{{rrContent .}}</td>
+    <td>
+        <button hx-delete="/htmx/zone/{{$origin}}?name={{.Header.Name|urlquery}}&rr={{.String|urlquery}}" hx-target="closest tr" hx-swap="outerHTML">Delete</button>
+    </td>
+</tr>
 {{end}}
+{{end}}
+</tbody>
 {{end}}
 `
 
-func dnsTypeToString(t uint16) string {
-	return dns.TypeToString[t]
-}
-
-func rrContent(rr dns.RR) string {
-	s := rr.String()
-	parts := strings.Fields(s)
-	if len(parts) > 4 {
-		return strings.Join(parts[4:], " ")
-	}
-	return s
-}
+const singleRowHTML = `
+<tr>
+    <td>{{.RR.Header.Name}}</td>
+    <td>{{dnsRRToType .RR | dnsTypeToString}}</td>
+    <td>{{.RR.Header.TTL}}</td>
+    <td>{{rrContent .RR}}</td>
+    <td>
+        <button hx-delete="/htmx/zone/{{.Origin}}?name={{.RR.Header.Name|urlquery}}&rr={{.RR.String|urlquery}}" hx-target="closest tr" hx-swap="outerHTML">Delete</button>
+    </td>
+</tr>
+`
