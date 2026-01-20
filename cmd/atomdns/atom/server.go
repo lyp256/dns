@@ -8,6 +8,7 @@ import (
 	"io"
 	"log/slog"
 	"net"
+	"net/http"
 	"os"
 	"runtime"
 	"strings"
@@ -240,9 +241,10 @@ func (s *Server) parse(conf string, r io.Reader) (*global.Global, error) {
 		EditableZones: make(map[string]any),
 		Config:        conf,
 		Root:          func() string { wd, _ := os.Getwd(); return wd }(),
-		Addr:       "[::]:53",
-		Limits:     global.Limits{MaxTCPQueries: dns.MaxTCPQueries, Servers: runtime.NumCPU() * 3},
-		TlsAddr:    "[::]:853",
+		Addr:          "[::]:53",
+		Limits:        global.Limits{MaxTCPQueries: dns.MaxTCPQueries, Servers: runtime.NumCPU() * 3},
+		TlsAddr:       "[::]:853",
+		HttpMux:       http.NewServeMux(),
 	}
 
 	return global, s.Setup(conf, global, blocks)

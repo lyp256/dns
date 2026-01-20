@@ -4,6 +4,7 @@ import (
 	"crypto/tls"
 	"log/slog"
 	"net"
+	"net/http"
 	"sync"
 	"time"
 
@@ -31,6 +32,8 @@ type Global struct {
 	// doh
 	HttpAddr   string
 	HttpLimits Limits
+	HttpMux    *http.ServeMux
+	HtmlHandlerRegistered bool
 	// dot
 	TlsAddr   string
 	TlsLimits Limits

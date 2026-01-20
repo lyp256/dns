@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"codeberg.org/miekg/dns"
-	"codeberg.org/miekg/dns/cmd/atomdns/atom/atomhttp/htmx"
 	"codeberg.org/miekg/dns/cmd/atomdns/handlers/global"
 	"codeberg.org/miekg/dns/cmd/atomdns/internal/reuse"
 	"codeberg.org/miekg/dns/dnshttp"
@@ -85,6 +84,6 @@ func newHandler(mux *dns.ServeMux, g *global.Global, fn dns.InvalidMsgFunc) *htt
 	hmux := http.NewServeMux()
 	handler := &handler{mux: mux, MsgInvalidFunc: fn}
 	hmux.Handle("/dns-query", handler)
-	hmux.Handle("/htmx/", &htmx.Handler{Global: g})
+	hmux.Handle("/", g.HttpMux)
 	return hmux
 }

@@ -1,4 +1,4 @@
-package htmx
+package html
 
 import (
 	"encoding/json"
@@ -12,11 +12,16 @@ import (
 	"codeberg.org/miekg/dns/cmd/atomdns/internal/dnszone"
 )
 
-type Handler struct {
+type HTML struct {
 	Global *global.Global
 }
 
-func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+// HandlerFunc implements the handlers.Handler interface.
+func (h *HTML) HandlerFunc(next dns.HandlerFunc) dns.HandlerFunc {
+	return nil
+}
+
+func (h *HTML) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	path := strings.TrimPrefix(r.URL.Path, "/htmx")
 	switch {
 	case path == "" || path == "/":
@@ -30,7 +35,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func (h *Handler) handleAPIZone(w http.ResponseWriter, r *http.Request, origin string) {
+func (h *HTML) handleAPIZone(w http.ResponseWriter, r *http.Request, origin string) {
 	if !strings.HasSuffix(origin, ".") {
 		origin += "."
 	}
@@ -72,7 +77,7 @@ func (h *Handler) handleAPIZone(w http.ResponseWriter, r *http.Request, origin s
 	json.NewEncoder(w).Encode(nodes)
 }
 
-func (h *Handler) listZones(w http.ResponseWriter, r *http.Request) {
+func (h *HTML) listZones(w http.ResponseWriter, r *http.Request) {
 	zones := []string{}
 	for z := range h.Global.EditableZones {
 		zones = append(zones, z)
@@ -87,7 +92,7 @@ func (h *Handler) listZones(w http.ResponseWriter, r *http.Request) {
 	tmpl.Execute(w, map[string]any{"Zones": zones})
 }
 
-func (h *Handler) handleZone(w http.ResponseWriter, r *http.Request, origin string) {
+func (h *HTML) handleZone(w http.ResponseWriter, r *http.Request, origin string) {
 	if !strings.HasSuffix(origin, ".") {
 		origin += "."
 	}
@@ -167,7 +172,7 @@ func validateHostname(hostname string) error {
 	return nil
 }
 
-func (h *Handler) addRecord(w http.ResponseWriter, r *http.Request, z dnszone.Interface) {
+func (h *HTML) addRecord(w http.ResponseWriter, r *http.Request, z dnszone.Interface) {
 	name := r.FormValue("name")
 	typ := r.FormValue("type")
 	ttl := r.FormValue("ttl")
@@ -222,7 +227,7 @@ func (h *Handler) addRecord(w http.ResponseWriter, r *http.Request, z dnszone.In
 	tmpl.Execute(w, map[string]any{"RR": rr, "Origin": z.Origin()})
 }
 
-func (h *Handler) deleteRecord(w http.ResponseWriter, r *http.Request, z dnszone.Interface) {
+func (h *HTML) deleteRecord(w http.ResponseWriter, r *http.Request, z dnszone.Interface) {
 	name := r.URL.Query().Get("name")
 	rrStr := r.URL.Query().Get("rr")
 
