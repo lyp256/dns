@@ -1,6 +1,7 @@
 package html
 
 import (
+	"crypto/md5"
 	"encoding/json"
 	"fmt"
 	"html/template"
@@ -123,6 +124,7 @@ func (h *HTML) handleZone(w http.ResponseWriter, r *http.Request, origin string)
 		"dnsTypeToString": dnsTypeToString,
 		"dnsRRToType":     dns.RRToType,
 		"rrContent":       rrContent,
+		"rrID":            rrID,
 		"urlquery":        template.URLQueryEscaper,
 	}
 	tmpl := template.Must(template.New("zone").Funcs(funcMap).Parse(layoutHTML + zoneHTML + nodesHTML))
@@ -177,6 +179,8 @@ func (h *HTML) addRecord(w http.ResponseWriter, r *http.Request, z dnszone.Inter
 	typ := r.FormValue("type")
 	ttl := r.FormValue("ttl")
 	content := r.FormValue("content")
+	previousRR := r.FormValue("previous_rr")
+	previousID := r.FormValue("previous_id")
 
 	if !strings.HasSuffix(name, ".") {
 		name = name + "." + z.Origin()
@@ -213,6 +217,14 @@ func (h *HTML) addRecord(w http.ResponseWriter, r *http.Request, z dnszone.Inter
 		return
 	}
 
+	// If this is an update (previous_rr is set), delete the old one first
+	if previousRR != "" {
+		prevRR, err := dns.New(previousRR)
+		if err == nil {
+			z.Delete(prevRR.Header().Name, []dns.RR{prevRR})
+		}
+	}
+
 	z.Set(&dnszone.Node{Name: rr.Header().Name, RRs: []dns.RR{rr}})
 	z.Save()
 
@@ -221,10 +233,11 @@ func (h *HTML) addRecord(w http.ResponseWriter, r *http.Request, z dnszone.Inter
 		"dnsTypeToString": dnsTypeToString,
 		"dnsRRToType":     dns.RRToType,
 		"rrContent":       rrContent,
+		"rrID":            rrID,
 		"urlquery":        template.URLQueryEscaper,
 	}
 	tmpl := template.Must(template.New("row").Funcs(funcMap).Parse(singleRowHTML))
-	tmpl.Execute(w, map[string]any{"RR": rr, "Origin": z.Origin()})
+	tmpl.Execute(w, map[string]any{"RR": rr, "Origin": z.Origin(), "OldID": previousID})
 }
 
 func (h *HTML) deleteRecord(w http.ResponseWriter, r *http.Request, z dnszone.Interface) {
@@ -254,6 +267,11 @@ func rrContent(rr dns.RR) string {
 		return strings.Join(parts[4:], " ")
 	}
 	return s
+}
+
+func rrID(rr dns.RR) string {
+	h := md5.Sum([]byte(rr.String()))
+	return fmt.Sprintf("rr-%x", h)
 }
 
 const layoutHTML = `
@@ -316,10 +334,12 @@ const layoutHTML = `
         button:hover {
             background: #0056b3;
         }
-        button[hx-delete] {
-            background: #dc3545;
+        td button {
             padding: 0.4em 0.8em;
             font-size: 0.9em;
+        }
+        button[hx-delete] {
+            background: #dc3545;
         }
         button[hx-delete]:hover {
             background: #c82333;
@@ -363,6 +383,32 @@ const layoutHTML = `
             box-sizing: border-box;
         }
     </style>
+    <script>
+        function editRR(btn) {
+            const data = btn.dataset;
+            document.querySelector('[name=name]').value = data.name;
+            document.querySelector('[name=ttl]').value = data.ttl;
+            document.getElementById('record-type').value = data.type;
+            document.querySelector('[name=content]').value = data.content;
+            document.getElementById('previous_rr').value = data.rr;
+            document.getElementById('previous_id').value = data.previd;
+
+            const submitBtn = document.getElementById('submit-btn');
+            submitBtn.textContent = 'Update Record';
+
+            document.getElementById('cancel-btn').style.display = 'inline-block';
+        }
+
+        function resetForm() {
+            // Wait for partial form reset then clear custom fields
+            setTimeout(() => {
+                document.getElementById('previous_rr').value = '';
+                document.getElementById('previous_id').value = '';
+                document.getElementById('submit-btn').textContent = 'Add Record';
+                document.getElementById('cancel-btn').style.display = 'none';
+            }, 0);
+        }
+    </script>
 </head>
 <body>
     <h1>AtomDNS Management</h1>
@@ -390,7 +436,9 @@ const zoneHTML = `
 <div class="form-group">
     <h3>Add Record</h3>
     <div id="error-message"></div>
-    <form hx-post="/htmx/zone/{{.Origin}}" hx-target="#record-table-body" hx-swap="beforeend" hx-on::after-request="const xhr = event.detail.xhr; if(xhr.responseText.includes('<tr>')) { const errDiv = document.getElementById('error-message'); errDiv.classList.remove('show'); errDiv.textContent = ''; this.reset(); }">
+    <form hx-post="/htmx/zone/{{.Origin}}" hx-target="#record-table-body" hx-swap="beforeend" hx-on::after-request="const xhr = event.detail.xhr; if(xhr.responseText.includes('<tr')) { const errDiv = document.getElementById('error-message'); errDiv.classList.remove('show'); errDiv.textContent = ''; this.reset(); resetForm(); }">
+        <input type="hidden" name="previous_rr" id="previous_rr">
+        <input type="hidden" name="previous_id" id="previous_id">
         <div class="form-row">
             <div>
                 <label class="field-label">Name</label>
@@ -499,7 +547,8 @@ const zoneHTML = `
                 <textarea name="content" placeholder="Record data (e.g., for MX: 10 mail.example.com.)" rows="3" required></textarea>
             </div>
         </div>
-        <button type="submit">Add Record</button>
+        <button type="submit" id="submit-btn">Add Record</button>
+        <button type="reset" id="cancel-btn" style="display:none; background: #6c757d;" onclick="resetForm()">Cancel</button>
     </form>
 </div>
 
@@ -524,12 +573,20 @@ const nodesHTML = `
 {{$origin := .Origin}}
 {{range .Nodes}}
 {{range .RRs}}
-<tr>
+<tr id="{{rrID .}}">
     <td>{{.Header.Name}}</td>
     <td>{{dnsRRToType . | dnsTypeToString}}</td>
     <td>{{.Header.TTL}}</td>
     <td>{{rrContent .}}</td>
     <td>
+        <button type="button"
+            onclick="editRR(this)"
+            data-name="{{.Header.Name}}"
+            data-ttl="{{.Header.TTL}}"
+            data-type="{{dnsRRToType . | dnsTypeToString}}"
+            data-content="{{rrContent .}}"
+            data-rr="{{.String}}"
+            data-previd="{{rrID .}}">Edit</button>
         <button hx-delete="/htmx/zone/{{$origin}}?name={{.Header.Name|urlquery}}&rr={{.String|urlquery}}" hx-target="closest tr" hx-swap="outerHTML">Delete</button>
     </td>
 </tr>
@@ -540,12 +597,20 @@ const nodesHTML = `
 `
 
 const singleRowHTML = `
-<tr>
+<tr id="{{rrID .RR}}" {{if .OldID}}hx-swap-oob="outerHTML:#{{.OldID}}"{{end}}>
     <td>{{.RR.Header.Name}}</td>
     <td>{{dnsRRToType .RR | dnsTypeToString}}</td>
     <td>{{.RR.Header.TTL}}</td>
     <td>{{rrContent .RR}}</td>
     <td>
+        <button type="button"
+            onclick="editRR(this)"
+            data-name="{{.RR.Header.Name}}"
+            data-ttl="{{.RR.Header.TTL}}"
+            data-type="{{dnsRRToType .RR | dnsTypeToString}}"
+            data-content="{{rrContent .RR}}"
+            data-rr="{{.RR.String}}"
+            data-previd="{{rrID .RR}}">Edit</button>
         <button hx-delete="/htmx/zone/{{.Origin}}?name={{.RR.Header.Name|urlquery}}&rr={{.RR.String|urlquery}}" hx-target="closest tr" hx-swap="outerHTML">Delete</button>
     </td>
 </tr>
