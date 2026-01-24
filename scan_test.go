@@ -93,6 +93,44 @@ func TestZoneParser(t *testing.T) {
 	}
 }
 
+func TestZoneParserIter(t *testing.T) {
+	testcases := []struct {
+		name   string
+		input  string
+		output []RR
+		err    error
+	}{
+		{
+			"multiple",
+			"1.example.org. 600 IN AAAA ::1\n2.example.org. 600 IN AAAA ::FFFF:127.0.0.1",
+			[]RR{
+				&AAAA{Hdr: Header{Name: "1.example.org.", Class: ClassINET}, AAAA: rdata.AAAA{Addr: netip.IPv6Loopback()}},
+				&AAAA{Hdr: Header{Name: "2.example.org.", Class: ClassINET}, AAAA: rdata.AAAA{Addr: netip.MustParseAddr("::FFFF:127.0.0.1")}},
+			},
+			nil,
+		},
+		{"empty", "", []RR{}, nil},
+		{"error", "1.bad.example.org. 600 IN A ::1", nil, &Error{`bad A A: "::1"`}},
+	}
+	for _, tc := range testcases {
+		t.Run(tc.name, func(t *testing.T) {
+			i := 0
+			for rr, err := range ZoneParserIter(strings.NewReader(tc.input), "", "") {
+				if tc.err != nil {
+					if !strings.Contains(err.Error(), tc.err.Error()) {
+						t.Errorf("expected err to be %s, got %s", tc.err, err)
+					}
+				} else {
+					if !Equal(rr, tc.output[i]) {
+						t.Errorf("expected %s to equal to %s", rr, tc.output[i])
+					}
+				}
+				i++
+			}
+		})
+	}
+}
+
 func TestZoneParserInclude(t *testing.T) {
 	tmpfile, _ := os.CreateTemp("", "dns")
 	defer os.Remove(tmpfile.Name())
