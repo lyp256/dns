@@ -134,17 +134,28 @@ type ttlState struct {
 // literals.
 func New(s string) (RR, error) {
 	if len(s) > 0 && s[len(s)-1] != '\n' { // We need a closing newline
-		return readRR(strings.NewReader(s+"\n"), "")
+		return readRR(strings.NewReader(s+"\n"), "", "")
 	}
-	return readRR(strings.NewReader(s), "")
+	return readRR(strings.NewReader(s), "", "")
+}
+
+// NewWithOrigin is like New, but allows you to specify the origin rather than prepending "$ORIGIN name\n" to s.
+func NewWithOrigin(s, origin string) (RR, error) {
+	if len(s) > 0 && s[len(s)-1] != '\n' { // We need a closing newline
+		return readRR(strings.NewReader(s+"\n"), "", origin)
+	}
+	return readRR(strings.NewReader(s), "", origin)
 }
 
 // Read behaves like [New] but reads from an io.Reader. Note the reader must include an ending newline,
 // otherwise the parsing will fail.
-func Read(r io.Reader) (RR, error) { return readRR(r, "") }
+func Read(r io.Reader) (RR, error) { return readRR(r, "", "") }
 
-func readRR(r io.Reader, file string) (RR, error) {
-	zp := NewZoneParser(r, ".", file)
+func readRR(r io.Reader, file string, origin string) (RR, error) {
+	if origin == "" {
+		origin = "."
+	}
+	zp := NewZoneParser(r, origin, file)
 	zp.SetDefaultTTL(defaultTTL)
 	rr, _ := zp.Next()
 	return rr, zp.Err()
