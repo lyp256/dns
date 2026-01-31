@@ -215,8 +215,10 @@ type ZoneParser struct {
 	includeDepth       uint8
 	generateDisallowed bool
 
-	h Header // rr header as we parse
-	t uint16 // type as we parse, not stored in the header
+	h         Header // rr header as we parse
+	t         uint16 // type as we parse, not stored in the header
+	lastName  string
+	lastToken string
 }
 
 // NewZoneParser returns an RFC 1035 style zone file parser that reads from r.
@@ -235,7 +237,7 @@ func NewZoneParser(r io.Reader, origin, file string) *ZoneParser {
 	}
 
 	return &ZoneParser{
-		c:                dnslex.New(r, StringToType, StringToCode, StringToClass),
+		c:                dnslex.New(r, stringToType, StringToType, StringToCode, StringToClass),
 		IncludeAllowFunc: DefaultIncludeAllowFunc,
 		parseErr:         pe,
 		origin:           origin,
@@ -351,12 +353,17 @@ func (zp *ZoneParser) Next() (RR, bool) {
 			case dnslex.Newline:
 				st = zExpectOwnerDir
 			case dnslex.Owner:
-				name := dnsutilAbsolute(l.Token, zp.origin)
-				if name == "" {
-					return zp.setParseError("bad owner name", l)
+				if l.Token == zp.lastToken {
+					h.Name = zp.lastName
+				} else {
+					name := dnsutilAbsolute(l.Token, zp.origin)
+					if name == "" {
+						return zp.setParseError("bad owner name", l)
+					}
+					zp.lastToken = l.Token
+					zp.lastName = name
+					h.Name = name
 				}
-
-				h.Name = name
 
 				st = zExpectOwnerBl
 			case dnslex.DirTTL:

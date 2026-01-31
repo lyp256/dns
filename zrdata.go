@@ -2,9 +2,12 @@
 
 package dns
 
-import "codeberg.org/miekg/dns/rdata"
-import "codeberg.org/miekg/dns/internal/dnslex"
-import "io"
+import (
+	"io"
+
+	"codeberg.org/miekg/dns/internal/dnslex"
+	"codeberg.org/miekg/dns/rdata"
+)
 
 // TypeToRDATA is a map of functions for each RR type to set it's rdata.
 var TypeToRDATA = map[uint16]func(RR, RDATA){
@@ -179,7 +182,7 @@ func (rr AXFR) Data() RDATA        { return nil }
 func (rr IXFR) Data() RDATA        { return nil }
 func (rr *TSIG) Data() RDATA       { return rr.TSIG }
 func parseData(r io.Reader, rrtype uint16, o string) (RDATA, error) {
-	c := dnslex.New(r, StringToType, StringToCode, StringToClass)
+	c := dnslex.New(r, stringToType, StringToType, StringToCode, StringToClass)
 
 	switch rrtype {
 	case TypeCNAME:

@@ -140,7 +140,7 @@ func escapedStringOffset(s string, desiredByteOffset int) (int, bool) {
 	return -1, true
 }
 
-// Extract the rr number from TYPExxx
+// Extract the rr number from TYPExxx.
 func typeToInt(token string) (uint16, bool) {
 	offset := 4
 	if len(token) < offset+1 {
@@ -151,6 +151,85 @@ func typeToInt(token string) (uint16, bool) {
 		return 0, false
 	}
 	return uint16(typ), true
+}
+
+// hasType returns true if the token begins with TYPE or type
+func hasType(token string) bool {
+	if len(token) < 4 {
+		return false
+	}
+	if token[0]|0x20 != 't' {
+		return false
+	}
+	if token[0]|0x20 != 'y' {
+		return false
+	}
+	if token[0]|0x20 != 'p' {
+		return false
+	}
+	if token[0]|0x20 != 'e' {
+		return false
+	}
+	return true
+}
+
+// stiringToType is an optimized search in the StringToType map, that handles common types faster.
+func stringToType(token string) (uint16, bool) {
+	switch len(token) {
+	case 1:
+		if token[0]|0x20 == 'a' {
+			return TypeA, true
+		}
+	case 2:
+		if token[0]|0x20 == 'm' && token[1]|0x20 == 'x' {
+			return TypeMX, true
+		}
+	case 3:
+		switch token[0] | 0x20 {
+		case 't':
+			if token[1]|0x20 == 'x' && token[2]|0x20 == 't' {
+				return TypeTXT, true
+			}
+		case 'p':
+			if token[1]|0x20 == 't' && token[2]|0x20 == 'r' {
+				return TypePTR, true
+			}
+		}
+	case 4:
+		switch token[0] | 0x20 {
+		case 'a':
+			if token[1]|0x20 == 'a' && token[2]|0x20 == 'a' && token[3]|0x20 == 'a' {
+				return TypeAAAA, true
+			}
+		case 'n':
+			if token[1]|0x20 == 's' && token[2]|0x20 == 'e' && token[3]|0x20 == 'c' {
+				return TypeNSEC, true
+			}
+		}
+	case 5:
+		switch token[0] | 0x20 {
+		case 'c':
+			if token[1]|0x20 == 'n' && token[2]|0x20 == 'a' && token[3]|0x20 == 'm' && token[4]|0x20 == 'e' {
+				return TypeCNAME, true
+			}
+		case 'r':
+			if token[1]|0x20 == 'r' && token[2]|0x20 == 's' && token[3]|0x20 == 'i' && token[4]|0x20 == 'g' {
+				return TypeRRSIG, true
+			}
+		case 'n':
+			if token[1]|0x20 == 's' && token[2]|0x20 == 'e' && token[3]|0x20 == 'c' && token[4] == '3' {
+				return TypeNSEC3, true
+			}
+		}
+	case 6:
+		if token[0]|0x20 == 'd' && token[1]|0x20 == 'n' && token[2]|0x20 == 's' &&
+			token[3]|0x20 == 'k' && token[4]|0x20 == 'e' && token[5]|0x20 == 'y' {
+			return TypeDNSKEY, true
+		}
+	}
+
+	t, ok := StringToType[strings.ToUpper(token)]
+	return t, ok
 }
 
 // A remainder of the rdata with embedded spaces, return the parsed string (sans the spaces)

@@ -83,13 +83,14 @@ type Lexer struct {
 
 	eol bool // end-of-line
 
+	stringToType  func(s string) (uint16, bool)
 	StringToType  map[string]uint16
 	StringToCode  map[string]uint16
 	StringToClass map[string]uint16
 }
 
 // New returns a pointer to a new Lexer.
-func New(r io.Reader, StringToType, StringToCode, StringToClass map[string]uint16) *Lexer {
+func New(r io.Reader, stringToTypeFunc func(s string) (uint16, bool), StringToType, StringToCode, StringToClass map[string]uint16) *Lexer {
 	br, ok := r.(io.ByteReader)
 	if !ok {
 		br = bufio.NewReaderSize(r, 1024)
@@ -99,6 +100,7 @@ func New(r io.Reader, StringToType, StringToCode, StringToClass map[string]uint1
 		br:            br,
 		line:          1,
 		owner:         true,
+		stringToType:  stringToTypeFunc,
 		StringToType:  StringToType,
 		StringToCode:  StringToCode,
 		StringToClass: StringToClass,
@@ -250,18 +252,17 @@ func (zl *Lexer) Next() (Lex, bool) {
 				l.Token = string(str[:stri])
 
 				if !zl.rrtype {
-					tokenUpper := strings.ToUpper(l.Token)
-					if t, ok := zl.StringToType[tokenUpper]; ok {
+					if t, ok := zl.stringToType(l.Token); ok {
 						l.Value = Rrtype
 						l.Torc = t
 
 						zl.rrtype = true
-					} else if t, ok := zl.StringToCode[tokenUpper]; ok {
+					} else if t, ok := zl.StringToCode[l.Token]; ok {
 						zl.rrtype = true
 						l.As = asCode
 						l.Value = Rrtype
 						l.Torc = t
-					} else if strings.HasPrefix(tokenUpper, "TYPE") {
+					} else if strings.HasPrefix(l.Token, "TYPE") {
 						t, ok := typeToInt(l.Token)
 						if !ok {
 							l.Token = "unknown RR type"
@@ -275,10 +276,10 @@ func (zl *Lexer) Next() (Lex, bool) {
 						zl.rrtype = true
 					}
 
-					if t, ok := zl.StringToClass[tokenUpper]; ok {
+					if t, ok := zl.StringToClass[l.Token]; ok {
 						l.Value = Class
 						l.Torc = t
-					} else if strings.HasPrefix(tokenUpper, "CLASS") {
+					} else if strings.HasPrefix(l.Token, "CLASS") {
 						t, ok := classToInt(l.Token)
 						if !ok {
 							l.Token = "unknown class"
@@ -393,12 +394,11 @@ func (zl *Lexer) Next() (Lex, bool) {
 					l.Token = string(str[:stri])
 
 					if !zl.rrtype {
-						tokenUpper := strings.ToUpper(l.Token)
-						if t, ok := zl.StringToType[tokenUpper]; ok {
+						if t, ok := zl.stringToType(l.Token); ok {
 							zl.rrtype = true
 							l.Value = Rrtype
 							l.Torc = t
-						} else if t, ok := zl.StringToCode[tokenUpper]; ok {
+						} else if t, ok := zl.StringToCode[l.Token]; ok {
 							zl.rrtype = true
 							l.As = asCode
 							l.Value = Rrtype
