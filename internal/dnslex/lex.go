@@ -252,27 +252,33 @@ func (zl *Lexer) Next() (Lex, bool) {
 						l.Torc = t
 
 						zl.rrtype = true
-					} else if t, ok := stringHasPrefixTYPE(l.Token); ok {
-						l.Value = Rrtype
-						l.Torc = t
+					} else if stringHasPrefixTYPE(l.Token); ok {
+						t, ok := stringTYPEToType(l.Token)
+						if ok {
+							l.Value = Rrtype
+							l.Torc = t
 
-						zl.rrtype = true
-					} else {
-						l.Token = "unknown RR type"
-						l.Err = true
-						return *l, true
+							zl.rrtype = true
+						} else {
+							l.Token = "unknown RR type"
+							l.Err = true
+							return *l, true
+						}
 					}
 
 					if t, ok := zl.stringToClass(l.Token); ok {
 						l.Value = Class
 						l.Torc = t
-					} else if t, ok := stringHasPrefixCLASS(l.Token); ok {
-						l.Value = Class
-						l.Torc = t
-					} else {
-						l.Token = "unknown class"
-						l.Err = true
-						return *l, true
+					} else if stringHasPrefixCLASS(l.Token); ok {
+						c, ok := stringCLASSToClass(l.Token)
+						if ok {
+							l.Value = Class
+							l.Torc = c
+						} else {
+							l.Token = "unknown class"
+							l.Err = true
+							return *l, true
+						}
 					}
 				}
 

@@ -246,7 +246,6 @@ func stringHasPrefixTYPE(token string) (uint16, bool) {
 
 // stringToType is an optimized search in the StringToType map, that handles common types faster.
 func stringToType(token string) (uint16, bool) {
-	println("TOKEN", token)
 	switch len(token) {
 	case 1: // A
 		if token[0]|0x20 == 'a' {
