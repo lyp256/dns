@@ -235,7 +235,7 @@ func NewZoneParser(r io.Reader, origin, file string) *ZoneParser {
 	}
 
 	return &ZoneParser{
-		c:                dnslex.New(r, StringToType, StringToCode, StringToClass),
+		c:                dnslex.New(r, stringToType, stringToCode, stringToClass),
 		IncludeAllowFunc: DefaultIncludeAllowFunc,
 		parseErr:         pe,
 		origin:           origin,

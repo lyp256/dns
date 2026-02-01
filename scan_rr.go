@@ -231,71 +231,79 @@ func stringHasPrefixTYPE(token string) (uint16, bool) {
 	if token[0]|0x20 != 't' {
 		return 0, false
 	}
-	if token[0]|0x20 != 'y' {
+	if token[1]|0x20 != 'y' {
 		return 0, false
 	}
-	if token[0]|0x20 != 'p' {
+	if token[2]|0x20 != 'p' {
 		return 0, false
 	}
-	if token[0]|0x20 != 'e' {
+	if token[3]|0x20 != 'e' {
 		return 0, false
 	}
 	typ, err := strconv.ParseUint(token[4:], 10, 16)
 	return uint16(typ), err != nil
 }
 
-// stiringToType is an optimized search in the StringToType map, that handles common types faster.
+// stringToType is an optimized search in the StringToType map, that handles common types faster.
 func stringToType(token string) (uint16, bool) {
+	println("TOKEN", token)
 	switch len(token) {
 	case 1: // A
 		if token[0]|0x20 == 'a' {
 			return TypeA, true
 		}
 	case 2: // MX
-		if token[0]|0x20 == 'm' && token[1]|0x20 == 'x' {
-			return TypeMX, true
-		}
-	case 3: // TXT, PTR
 		switch token[0] | 0x20 {
-		case 't':
-			if token[1]|0x20 == 'x' && token[2]|0x20 == 't' {
-				return TypeTXT, true
-			}
-		case 'p':
-			if token[1]|0x20 == 't' && token[2]|0x20 == 'r' {
-				return TypePTR, true
-			}
-		}
-	case 4: // AAAA, NSEC
-		switch token[0] | 0x20 {
-		case 'a':
-			if token[1]|0x20 == 'a' && token[2]|0x20 == 'a' && token[3]|0x20 == 'a' {
-				return TypeAAAA, true
+		case 'm':
+			if token[1]|0x20 == 'x' {
+				return TypeMX, true
 			}
 		case 'n':
-			if token[1]|0x20 == 's' && token[2]|0x20 == 'e' && token[3]|0x20 == 'c' {
-				return TypeNSEC, true
+			if token[1]|0x20 == 's' {
+				return TypeNS, true
 			}
-		}
-	case 5: // CNAME, RRSIG, NSEC3
-		switch token[0] | 0x20 {
-		case 'c':
-			if token[1]|0x20 == 'n' && token[2]|0x20 == 'a' && token[3]|0x20 == 'm' && token[4]|0x20 == 'e' {
-				return TypeCNAME, true
+		case 3: // TXT, PTR
+			switch token[0] | 0x20 {
+			case 't':
+				if token[1]|0x20 == 'x' && token[2]|0x20 == 't' {
+					return TypeTXT, true
+				}
+			case 'p':
+				if token[1]|0x20 == 't' && token[2]|0x20 == 'r' {
+					return TypePTR, true
+				}
 			}
-		case 'r':
-			if token[1]|0x20 == 'r' && token[2]|0x20 == 's' && token[3]|0x20 == 'i' && token[4]|0x20 == 'g' {
-				return TypeRRSIG, true
+		case 4: // AAAA, NSEC
+			switch token[0] | 0x20 {
+			case 'a':
+				if token[1]|0x20 == 'a' && token[2]|0x20 == 'a' && token[3]|0x20 == 'a' {
+					return TypeAAAA, true
+				}
+			case 'n':
+				if token[1]|0x20 == 's' && token[2]|0x20 == 'e' && token[3]|0x20 == 'c' {
+					return TypeNSEC, true
+				}
 			}
-		case 'n':
-			if token[1]|0x20 == 's' && token[2]|0x20 == 'e' && token[3]|0x20 == 'c' && token[4] == '3' {
-				return TypeNSEC3, true
+		case 5: // CNAME, RRSIG, NSEC3
+			switch token[0] | 0x20 {
+			case 'c':
+				if token[1]|0x20 == 'n' && token[2]|0x20 == 'a' && token[3]|0x20 == 'm' && token[4]|0x20 == 'e' {
+					return TypeCNAME, true
+				}
+			case 'r':
+				if token[1]|0x20 == 'r' && token[2]|0x20 == 's' && token[3]|0x20 == 'i' && token[4]|0x20 == 'g' {
+					return TypeRRSIG, true
+				}
+			case 'n':
+				if token[1]|0x20 == 's' && token[2]|0x20 == 'e' && token[3]|0x20 == 'c' && token[4] == '3' {
+					return TypeNSEC3, true
+				}
 			}
-		}
-	case 6: // DNSKEY
-		if token[0]|0x20 == 'd' && token[1]|0x20 == 'n' && token[2]|0x20 == 's' &&
-			token[3]|0x20 == 'k' && token[4]|0x20 == 'e' && token[5]|0x20 == 'y' {
-			return TypeDNSKEY, true
+		case 6: // DNSKEY
+			if token[0]|0x20 == 'd' && token[1]|0x20 == 'n' && token[2]|0x20 == 's' &&
+				token[3]|0x20 == 'k' && token[4]|0x20 == 'e' && token[5]|0x20 == 'y' {
+				return TypeDNSKEY, true
+			}
 		}
 	}
 
@@ -384,5 +392,47 @@ func stringToAlgorithm(token string) (uint8, bool) {
 	}
 
 	t, ok := StringToAlgorithm[strings.ToUpper(token)]
+	return t, ok
+}
+
+func stringToClass(token string) (uint16, bool) {
+	switch len(token) {
+	case 2:
+		switch token[0] | 0x20 {
+		case 'i': // IN
+			if token[1]|0x20 == 'n' {
+				return ClassINET, true
+			}
+		case 'c': // CS or CH
+			if token[1]|0x20 == 's' {
+				return ClassCSNET, true
+			}
+			if token[1]|0x20 == 'h' {
+				return ClassCHAOS, true
+			}
+		case 'h': // HS
+			if token[1]|0x20 == 's' {
+				return ClassHESIOD, true
+			}
+		}
+
+	case 3: // ANY
+		if (token[0]|0x20 == 'a') && (token[1]|0x20 == 'n') && (token[2]|0x20 == 'y') {
+			return ClassANY, true
+		}
+
+	case 4: // NONE
+		if (token[0]|0x20 == 'n') && (token[1]|0x20 == 'o') && (token[2]|0x20 == 'n') && (token[3]|0x20 == 'e') {
+			return ClassNONE, true
+		}
+	}
+
+	return 0, false
+}
+
+// stringToCode is an optimized search in the StringToCode map, that handles common types faster.
+func stringToCode(token string) (uint16, bool) {
+	// TODO(miek)
+	t, ok := StringToCode[strings.ToUpper(token)]
 	return t, ok
 }

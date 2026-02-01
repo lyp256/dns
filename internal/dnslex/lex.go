@@ -3,8 +3,6 @@ package dnslex
 import (
 	"bufio"
 	"io"
-	"strconv"
-	"strings"
 )
 
 // ScanError is a scanning error, it has no presentation format, it is expected that ParseError will be
@@ -83,13 +81,13 @@ type Lexer struct {
 
 	eol bool // end-of-line
 
-	StringToType  map[string]uint16
-	StringToCode  map[string]uint16
-	StringToClass map[string]uint16
+	stringToType  func(string) (uint16, bool)
+	stringToClass func(string) (uint16, bool)
+	stringToCode  func(string) (uint16, bool)
 }
 
 // New returns a pointer to a new Lexer.
-func New(r io.Reader, StringToType, StringToCode, StringToClass map[string]uint16) *Lexer {
+func New(r io.Reader, stringToType, stringToCode, stringToClass func(string) (uint16, bool)) *Lexer {
 	br, ok := r.(io.ByteReader)
 	if !ok {
 		br = bufio.NewReaderSize(r, 1024)
@@ -99,9 +97,9 @@ func New(r io.Reader, StringToType, StringToCode, StringToClass map[string]uint1
 		br:            br,
 		line:          1,
 		owner:         true,
-		StringToType:  StringToType,
-		StringToCode:  StringToCode,
-		StringToClass: StringToClass,
+		stringToType:  stringToType,
+		stringToCode:  stringToCode,
+		stringToClass: stringToClass,
 	}
 }
 
@@ -233,15 +231,8 @@ func (zl *Lexer) Next() (Lex, bool) {
 				l.Token = string(str[:stri])
 
 				// escape $... start with a \ not a $, so this will work
-				switch strings.ToUpper(l.Token) {
-				case "$TTL":
-					l.Value = DirTTL
-				case "$ORIGIN":
-					l.Value = DirOrigin
-				case "$INCLUDE":
-					l.Value = DirInclude
-				case "$GENERATE":
-					l.Value = DirGenerate
+				if dir, ok := stringToDirective(l.Token); ok {
+					l.Value = dir
 				}
 
 				retL = *l
@@ -250,44 +241,38 @@ func (zl *Lexer) Next() (Lex, bool) {
 				l.Token = string(str[:stri])
 
 				if !zl.rrtype {
-					tokenUpper := strings.ToUpper(l.Token)
-					if t, ok := zl.StringToType[tokenUpper]; ok {
+					if t, ok := zl.stringToType(l.Token); ok {
 						l.Value = Rrtype
 						l.Torc = t
 
 						zl.rrtype = true
-					} else if t, ok := zl.StringToCode[tokenUpper]; ok {
-						zl.rrtype = true
+					} else if t, ok := zl.stringToCode(l.Token); ok {
 						l.As = asCode
 						l.Value = Rrtype
 						l.Torc = t
-					} else if strings.HasPrefix(tokenUpper, "TYPE") {
-						t, ok := typeToInt(l.Token)
-						if !ok {
-							l.Token = "unknown RR type"
-							l.Err = true
-							return *l, true
-						}
 
+						zl.rrtype = true
+					} else if t, ok := stringHasPrefixTYPE(l.Token); ok {
 						l.Value = Rrtype
 						l.Torc = t
 
 						zl.rrtype = true
+					} else {
+						l.Token = "unknown RR type"
+						l.Err = true
+						return *l, true
 					}
 
-					if t, ok := zl.StringToClass[tokenUpper]; ok {
+					if t, ok := zl.stringToClass(l.Token); ok {
 						l.Value = Class
 						l.Torc = t
-					} else if strings.HasPrefix(tokenUpper, "CLASS") {
-						t, ok := classToInt(l.Token)
-						if !ok {
-							l.Token = "unknown class"
-							l.Err = true
-							return *l, true
-						}
-
+					} else if t, ok := stringHasPrefixCLASS(l.Token); ok {
 						l.Value = Class
 						l.Torc = t
+					} else {
+						l.Token = "unknown class"
+						l.Err = true
+						return *l, true
 					}
 				}
 
@@ -393,12 +378,11 @@ func (zl *Lexer) Next() (Lex, bool) {
 					l.Token = string(str[:stri])
 
 					if !zl.rrtype {
-						tokenUpper := strings.ToUpper(l.Token)
-						if t, ok := zl.StringToType[tokenUpper]; ok {
+						if t, ok := zl.stringToType(l.Token); ok {
 							zl.rrtype = true
 							l.Value = Rrtype
 							l.Torc = t
-						} else if t, ok := zl.StringToCode[tokenUpper]; ok {
+						} else if t, ok := zl.stringToCode(l.Token); ok {
 							zl.rrtype = true
 							l.As = asCode
 							l.Value = Rrtype
@@ -574,32 +558,6 @@ func (zl *Lexer) Comment() string {
 	}
 
 	return zl.comment
-}
-
-// Extract the class number from CLASSxx
-func classToInt(token string) (uint16, bool) {
-	offset := 5
-	if len(token) < offset+1 {
-		return 0, false
-	}
-	class, err := strconv.ParseUint(token[offset:], 10, 16)
-	if err != nil {
-		return 0, false
-	}
-	return uint16(class), true
-}
-
-// Extract the rr number from TYPExxx
-func typeToInt(token string) (uint16, bool) {
-	offset := 4
-	if len(token) < offset+1 {
-		return 0, false
-	}
-	typ, err := strconv.ParseUint(token[offset:], 10, 16)
-	if err != nil {
-		return 0, false
-	}
-	return uint16(typ), true
 }
 
 // Remainer eats the rest of the "line".
