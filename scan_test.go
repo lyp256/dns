@@ -1,6 +1,7 @@
 package dns
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -411,15 +412,16 @@ func TestZoneParserEDNS0(t *testing.T) {
 }
 
 func BenchmarkZoneParser(b *testing.B) {
-	root, err := os.Open("testdata/root.zone")
+	root, err := os.ReadFile("testdata/root.zone")
 	if err != nil {
 		b.Fatal(err)
 	}
 
+	r := bytes.NewReader(root)
 	for b.Loop() {
-		zp := NewZoneParser(root, ".", "testdata/root.zone")
+		zp := NewZoneParser(r, ".", "testdata/root.zone")
 		for _, ok := zp.Next(); ok; _, ok = zp.Next() {
 		}
-		root.Seek(0, 0)
+		r.Seek(0, 0)
 	}
 }
