@@ -140,39 +140,26 @@ func escapedStringOffset(s string, desiredByteOffset int) (int, bool) {
 	return -1, true
 }
 
-// Extract the rr number from TYPExxx
-func typeToInt(token string) (uint16, bool) {
-	offset := 4
-	if len(token) < offset+1 {
-		return 0, false
-	}
-	typ, err := strconv.ParseUint(token[offset:], 10, 16)
-	if err != nil {
-		return 0, false
-	}
-	return uint16(typ), true
-}
-
 // A remainder of the rdata with embedded spaces, return the parsed string (sans the spaces)
-// or an error
+// or an error.
 func endingToString(c *dnslex.Lexer, errstr string) (string, *ParseError) {
-	var s strings.Builder
+	sb := builderPool.Get()
+	defer builderPool.Put(sb)
 	l, _ := c.Next() // dnslex.String
 	for l.Value != dnslex.Newline && l.Value != dnslex.EOF {
 		if l.Err {
-			return s.String(), &ParseError{err: errstr, lex: l}
+			return "", &ParseError{err: errstr, lex: l}
 		}
 		switch l.Value {
 		case dnslex.String:
-			s.WriteString(l.Token)
+			sb.WriteString(l.Token)
 		case dnslex.Blank: // Ok
 		default:
 			return "", &ParseError{err: errstr, lex: l}
 		}
 		l, _ = c.Next()
 	}
-
-	return s.String(), nil
+	return sb.String(), nil
 }
 
 // A remainder of the rdata with embedded spaces, split on unquoted whitespace
@@ -208,7 +195,6 @@ func endingToTxtSlice(c *dnslex.Lexer, errstr string) ([]string, *ParseError) {
 				} else {
 					sx = append(sx, l.Token[p:])
 					break
-
 				}
 				p += i
 			}
@@ -235,4 +221,168 @@ func endingToTxtSlice(c *dnslex.Lexer, errstr string) ([]string, *ParseError) {
 	}
 
 	return s, nil
+}
+
+// stringHasPrefixTYPE returns true if the token begins with TYPE or type, and if so parses the type code.
+func stringHasPrefixTYPE(token string) (uint16, bool) {
+	if len(token) < 4 {
+		return 0, false
+	}
+	if token[0]|0x20 != 't' {
+		return 0, false
+	}
+	if token[0]|0x20 != 'y' {
+		return 0, false
+	}
+	if token[0]|0x20 != 'p' {
+		return 0, false
+	}
+	if token[0]|0x20 != 'e' {
+		return 0, false
+	}
+	typ, err := strconv.ParseUint(token[4:], 10, 16)
+	return uint16(typ), err != nil
+}
+
+// stiringToType is an optimized search in the StringToType map, that handles common types faster.
+func stringToType(token string) (uint16, bool) {
+	switch len(token) {
+	case 1: // A
+		if token[0]|0x20 == 'a' {
+			return TypeA, true
+		}
+	case 2: // MX
+		if token[0]|0x20 == 'm' && token[1]|0x20 == 'x' {
+			return TypeMX, true
+		}
+	case 3: // TXT, PTR
+		switch token[0] | 0x20 {
+		case 't':
+			if token[1]|0x20 == 'x' && token[2]|0x20 == 't' {
+				return TypeTXT, true
+			}
+		case 'p':
+			if token[1]|0x20 == 't' && token[2]|0x20 == 'r' {
+				return TypePTR, true
+			}
+		}
+	case 4: // AAAA, NSEC
+		switch token[0] | 0x20 {
+		case 'a':
+			if token[1]|0x20 == 'a' && token[2]|0x20 == 'a' && token[3]|0x20 == 'a' {
+				return TypeAAAA, true
+			}
+		case 'n':
+			if token[1]|0x20 == 's' && token[2]|0x20 == 'e' && token[3]|0x20 == 'c' {
+				return TypeNSEC, true
+			}
+		}
+	case 5: // CNAME, RRSIG, NSEC3
+		switch token[0] | 0x20 {
+		case 'c':
+			if token[1]|0x20 == 'n' && token[2]|0x20 == 'a' && token[3]|0x20 == 'm' && token[4]|0x20 == 'e' {
+				return TypeCNAME, true
+			}
+		case 'r':
+			if token[1]|0x20 == 'r' && token[2]|0x20 == 's' && token[3]|0x20 == 'i' && token[4]|0x20 == 'g' {
+				return TypeRRSIG, true
+			}
+		case 'n':
+			if token[1]|0x20 == 's' && token[2]|0x20 == 'e' && token[3]|0x20 == 'c' && token[4] == '3' {
+				return TypeNSEC3, true
+			}
+		}
+	case 6: // DNSKEY
+		if token[0]|0x20 == 'd' && token[1]|0x20 == 'n' && token[2]|0x20 == 's' &&
+			token[3]|0x20 == 'k' && token[4]|0x20 == 'e' && token[5]|0x20 == 'y' {
+			return TypeDNSKEY, true
+		}
+	}
+
+	t, ok := StringToType[strings.ToUpper(token)]
+	return t, ok
+}
+
+func stringToAlgorithm(token string) (uint8, bool) {
+	if len(token) < 2 || len(token) > 18 {
+		return 0, false
+	}
+
+	switch len(token) {
+	case 2: // DH
+		if (token[0]|0x20 == 'd') && (token[1]|0x20 == 'h') {
+			return DH, true
+		}
+	case 3: // DSA
+		if (token[0]|0x20 == 'd') && (token[1]|0x20 == 's') && (token[2]|0x20 == 'a') {
+			return DSA, true
+		}
+	case 5: // ED448
+		if (token[0]|0x20 == 'e') && (token[1]|0x20 == 'd') && (token[2] == '4') && (token[3] == '4') && (token[4] == '8') {
+			return ED448, true
+		}
+	case 6: // RSAMD5
+		if (token[0]|0x20 == 'r') && (token[1]|0x20 == 's') && (token[2]|0x20 == 'a') &&
+			(token[3]|0x20 == 'm') && (token[4]|0x20 == 'd') && (token[5] == '5') {
+			return RSAMD5, true
+		}
+	case 7: // RSASHA1, ED25519
+		switch token[0] | 0x20 {
+		case 'r': // RSASHA1
+			if (token[1]|0x20 == 's') && (token[2]|0x20 == 'a') && (token[3]|0x20 == 's') &&
+				(token[4]|0x20 == 'h') && (token[5]|0x20 == 'a') && (token[6] == '1') {
+				return RSASHA1, true
+			}
+		case 'e': // ED25519
+			if (token[1]|0x20 == 'd') && (token[2] == '2') && (token[3] == '5') &&
+				(token[4] == '5') && (token[5] == '1') && (token[6] == '9') {
+				return ED25519, true
+			}
+		}
+	case 8: // ECC-GOST, INDIRECT
+		switch token[0] | 0x20 {
+		case 'e': // ECC-GOST
+			if (token[1]|0x20 == 'c') && (token[2]|0x20 == 'c') && (token[3] == '-') &&
+				(token[4]|0x20 == 'g') && (token[5]|0x20 == 'o') && (token[6]|0x20 == 's') && (token[7]|0x20 == 't') {
+				return ECCGOST, true
+			}
+		case 'i': // INDIRECT
+			if (token[1]|0x20 == 'n') && (token[2]|0x20 == 'd') && (token[3]|0x20 == 'i') &&
+				(token[4]|0x20 == 'r') && (token[5]|0x20 == 'e') && (token[6]|0x20 == 'c') && (token[7]|0x20 == 't') {
+				return INDIRECT, true
+			}
+		}
+	case 9: // RSASHA256, RSASHA512
+		if (token[0]|0x20 == 'r') && (token[6] == '2' || token[6] == '5') {
+			if token[6] == '2' {
+				return RSASHA256, true
+			}
+			return RSASHA512, true
+		}
+	case 10: // PRIVATEDNS, PRIVATEOID
+		switch token[7] | 0x20 {
+		case 'd':
+			return PRIVATEDNS, true
+		case 'o':
+			return PRIVATEOID, true
+		}
+	case 14: // DSA-NSEC3-SHA1
+		if token[0]|0x20 == 'd' && token[4] == '-' {
+			return DSANSEC3SHA1, true
+		}
+	case 15: // ECDSAP256SHA256, ECDSAP384SHA384
+		switch token[6] | 0x20 {
+		case '2':
+			return ECDSAP256SHA256, true
+		case '3':
+			return ECDSAP384SHA384, true
+		}
+	case 18: // RSASHA1-NSEC3-SHA1
+		if token[0]|0x20 == 'r' && token[7] == '-' {
+			return RSASHA1NSEC3SHA1, true
+		}
+	}
+
+	t, ok := StringToAlgorithm[strings.ToUpper(token)]
+	return t, ok
 }
