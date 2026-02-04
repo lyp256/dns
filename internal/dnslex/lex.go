@@ -389,13 +389,10 @@ func (zl *Lexer) Next() (Lex, bool) {
 			}
 		default:
 			escape = false
-
-			if zl.commt {
-				continue
+			if !zl.commt {
+				zl.tok = append(zl.tok, x)
+				zl.space = false
 			}
-
-			zl.tok = append(zl.tok, x)
-			zl.space = false
 		}
 	}
 
