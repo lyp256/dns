@@ -38,11 +38,11 @@ const (
 )
 
 type Lex struct {
+	Torc   uint16 // type or class as parsed in the lexer, we only need to look this up in the grammar
+	Value  uint8  // value: String, Blank, etc.
 	Token  string // text of the token
 	Line   int    // line in the file
 	Column int    // column in the file
-	Torc   uint16 // type or class as parsed in the lexer, we only need to look this up in the grammar
-	Value  uint8  // value: String, Blank, etc.
 	As     uint8  // create an RR (asRR), an EDNS0 (asCode) or DSO RR (asStateful)
 	Err    bool   // when true, token text has lexer error
 }
@@ -173,11 +173,10 @@ func (zl *Lexer) Next() (Lex, bool) {
 
 	zl.tok = zl.tok[:0]
 	escape := false
-
 	l.As = asRR
 
+	var retL Lex
 	for x, ok := zl.readByte(); ok; x, ok = zl.readByte() {
-		l.Line, l.Column = zl.line, zl.column
 
 		switch x {
 		case ' ', '\t':
@@ -191,8 +190,8 @@ func (zl *Lexer) Next() (Lex, bool) {
 				continue
 			}
 
-			var retL Lex
 			if len(zl.tok) > 0 {
+				l.Line, l.Column = zl.line, zl.column
 				if zl.owner {
 
 					l.Token = string(zl.tok)
@@ -219,6 +218,7 @@ func (zl *Lexer) Next() (Lex, bool) {
 				l.Token = " "
 
 				if retL.Value == EOF { // empty
+					l.Line, l.Column = zl.line, zl.column
 					return *l, true
 				}
 
@@ -226,6 +226,7 @@ func (zl *Lexer) Next() (Lex, bool) {
 			}
 
 			if retL.Value != EOF { // not empty
+				l.Line, l.Column = zl.line, zl.column
 				return retL, true
 			}
 		case ';':
@@ -241,6 +242,7 @@ func (zl *Lexer) Next() (Lex, bool) {
 			if len(zl.tok) > 0 {
 				l.Value = String
 				l.Token = string(zl.tok)
+				l.Line, l.Column = zl.line, zl.column
 				return *l, true
 			}
 		case '\r':
@@ -269,6 +271,7 @@ func (zl *Lexer) Next() (Lex, bool) {
 
 					l.Value = Newline
 					l.Token = "\n"
+					l.Line, l.Column = zl.line, zl.column
 					return *l, true
 				}
 				continue
@@ -276,7 +279,6 @@ func (zl *Lexer) Next() (Lex, bool) {
 
 			if zl.brace == 0 {
 				// If there is previous text, we should output it here
-				var retL Lex
 				if len(zl.tok) != 0 {
 					l.Value = String
 					l.Token = string(zl.tok)
@@ -284,6 +286,7 @@ func (zl *Lexer) Next() (Lex, bool) {
 					if !zl.rrtype {
 						zl.typeOrCodeOrClass(l)
 					}
+					l.Line, l.Column = zl.line, zl.column
 
 					retL = *l
 				}
@@ -299,6 +302,7 @@ func (zl *Lexer) Next() (Lex, bool) {
 					return retL, true
 				}
 
+				l.Line, l.Column = zl.line, zl.column
 				return *l, true
 			}
 		case '\\':
@@ -331,11 +335,11 @@ func (zl *Lexer) Next() (Lex, bool) {
 			zl.space = false
 
 			// send previous gathered text and the quote
-			var retL Lex
 			if len(zl.tok) != 0 {
 				l.Value = String
 				l.Token = string(zl.tok)
 
+				l.Line, l.Column = zl.line, zl.column
 				retL = *l
 			}
 
@@ -350,6 +354,7 @@ func (zl *Lexer) Next() (Lex, bool) {
 				return retL, true
 			}
 
+			l.Line, l.Column = zl.line, zl.column
 			return *l, true
 		case '(', ')':
 			if zl.commt {
@@ -370,6 +375,7 @@ func (zl *Lexer) Next() (Lex, bool) {
 				if zl.brace < 0 {
 					l.Token = "extra closing brace"
 					l.Err = true
+					l.Line, l.Column = zl.line, zl.column
 					return *l, true
 				}
 			case '(':
@@ -393,12 +399,14 @@ func (zl *Lexer) Next() (Lex, bool) {
 		// Send remainder of str
 		l.Value = String
 		l.Token = string(zl.tok)
+		l.Line, l.Column = zl.line, zl.column
 		return *l, true
 	}
 
 	if zl.brace != 0 {
 		l.Token = "unbalanced brace"
 		l.Err = true
+		l.Line, l.Column = zl.line, zl.column
 		return *l, true
 	}
 
