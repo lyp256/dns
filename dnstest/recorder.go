@@ -8,47 +8,54 @@ import (
 	"codeberg.org/miekg/dns"
 )
 
-// Recorder is a type of ResponseWriter that captures the the message written to it. It will never perform an
-// actual write. This effectively an [io.Discard] writer, and it's the caller's responsibility to write to the
-// original dns.ResponseWriter. Usage in a handler:
+// Recorder is a type of [dns.ResponseWriter] that captures the last message written to it. It will write each
+// message to its underlaying [dns.ResponseWriter], this may be nil, making is an [io.Discard] writer. When
+// doing so, Recorder assumes the protocol is TCP - which uses 2 octets at the start to set then length.
+// Usage in a handler:
 //
 //	rw := dnstest.NewRecorder(w)
 //	ServeDNS(ctx, rw, r)
-//	io.Copy(w, rw.Msg) // work on the original writer
 //
-// Due to how we handle UDP sockets, it's impossible (hard?) to make the recorder write to the wrapped writer,
-// so this must still be done separately, as shown above.
+// The message is not unpacked, it stores the octets as-is. If you need to examine the last captured one you need to
+// first unpack it:
+//
+//	m := r.Msg
+//	m.Unpack()
+//	// access any fields in m...
 type Recorder struct {
-	w     dns.ResponseWriter
-	Msg   *dns.Msg  // Msg contains the last message written.
-	Start time.Time // Time when the recorder was created.
+	w         dns.ResponseWriter
+	Msg       *dns.Msg // Msg contains the last message written.
+	time.Time          // Time when the message was written.
 }
 
 var _ dns.ResponseWriter = &Recorder{}
 
-// NewRecorder makes and returns a new Recorder that wraps the given ResponseWriter. Start time set to now.
-func NewRecorder(w dns.ResponseWriter) *Recorder { return &Recorder{w: w, Start: time.Now()} }
+// NewRecorder makes and returns a new Recorder that wraps the given [dns.ResponseWriter].
+func NewRecorder(w dns.ResponseWriter) *Recorder { return &Recorder{w: w} }
 
 func (r *Recorder) Write(b []byte) (int, error) {
-	// See [Msg.WriteTo] that defaults to TCP.
-	msg := &dns.Msg{Data: b[2:]}
-	err := msg.Unpack()
-	if err != nil {
-		return 0, err
-	}
-	r.Msg = msg
+	r.Time = time.Now()
+	offset := 2
 
-	return len(b), nil
+	if r.w == nil {
+		r.Msg = &dns.Msg{Data: make([]byte, len(b)-offset)}
+		copy(r.Msg.Data, b[offset:])
+		return len(b), nil
+	}
+
+	if _, ok := r.Conn().(*net.UDPConn); ok {
+		offset = 0
+	}
+	r.Msg = &dns.Msg{Data: make([]byte, len(b)-offset)}
+	copy(r.Msg.Data, b[offset:])
+	return r.w.Write(b)
 }
 
-// Implement the net.Conn interface.
-func (r *Recorder) Read(b []byte) (int, error)       { return len(b), nil }
-func (r *Recorder) SetDeadline(time.Time) error      { return nil }
-func (r *Recorder) SetReadDeadline(time.Time) error  { return nil }
-func (r *Recorder) SetWriteDeadline(time.Time) error { return nil }
-
 func (r *Recorder) Conn() net.Conn {
-	return r // we are a net.Conn ourselves
+	if r.w != nil {
+		return r.w.Conn()
+	}
+	return nil
 }
 
 func (r *Recorder) Hijack() {
