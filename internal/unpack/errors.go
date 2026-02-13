@@ -13,4 +13,6 @@ var (
 	ErrOverflow         = &Error{Err: "overflow data"}
 	ErrTruncatedMessage = &Error{Err: "overflow truncated message"}
 	ErrTrailingData     = &Error{Err: "trailing record rdata"}
+	ErrType             = &Error{Err: "no unpack defined"}
+	ErrCode             = &Error{Err: "no option unpack defined"}
 )

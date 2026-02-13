@@ -1,8 +1,6 @@
 package dns
 
 import (
-	"fmt"
-
 	"codeberg.org/miekg/dns/internal/pack"
 	"codeberg.org/miekg/dns/internal/unpack"
 	"golang.org/x/crypto/cryptobyte"
@@ -22,7 +20,7 @@ func unpackOPT(s *cryptobyte.String) ([]EDNS0, error) {
 		if newFn, ok := CodeToRR[code]; ok {
 			option = newFn()
 		} else {
-			return nil, unpack.Errorf("unknown OPT code %d", code)
+			return nil, unpack.ErrCode
 		}
 		if err := unpackOptionCode(option, &data); err != nil {
 			return nil, err
@@ -40,7 +38,7 @@ func packOPT(options []EDNS0, msg []byte, off int) (int, error) {
 		}
 		code := RRToCode(options[i]) // TODO(miek): Use Coder for externally supplied option code
 		if code == CodeNone {
-			return len(msg), fmt.Errorf("unknown option code seen")
+			return len(msg), pack.ErrCode
 		}
 
 		pack.Uint16(code, msg, off)

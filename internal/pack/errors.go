@@ -9,4 +9,8 @@ func (e *Error) Error() string { return "dns packing: " + e.Err }
 
 func Errorf(format string, a ...any) *Error { return &Error{Err: fmt.Sprintf(format, a...)} }
 
-var ErrBuf = &Error{Err: "buffer size too small"} // ErrBuf indicates that the buffer used is too small for the message.
+var (
+	ErrBuf  = &Error{Err: "buffer size too small"} // ErrBuf indicates that the buffer used is too small for the message.
+	ErrType = &Error{Err: "no pack defined"}
+	ErrCode = &Error{Err: "no option pack defined"}
+)

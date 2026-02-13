@@ -7,7 +7,9 @@ import (
 	"net/netip"
 	"strconv"
 
+	"codeberg.org/miekg/dns/internal/pack"
 	"codeberg.org/miekg/dns/internal/reverse"
+	"codeberg.org/miekg/dns/internal/unpack"
 	"golang.org/x/crypto/cryptobyte"
 )
 
@@ -506,7 +508,7 @@ func unpackOptionCode(option EDNS0, s *cryptobyte.String) error {
 		msg := []byte(*s)
 		return x.Unpack(msg)
 	}
-	return fmt.Errorf("dns: no option unpack defined")
+	return unpack.ErrCode
 }
 
 func packOptionCode(option EDNS0, msg []byte, off int) (int, error) {
@@ -543,7 +545,7 @@ func packOptionCode(option EDNS0, msg []byte, off int) (int, error) {
 	if x, ok := option.(Packer); ok {
 		return x.Pack(msg, off)
 	}
-	return 0, fmt.Errorf("dns: no option pack defined")
+	return 0, pack.ErrCode
 }
 
 // type, length, value is the length the code (2 octets) and length (2 octets) of each EDNS0 option code.

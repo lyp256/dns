@@ -3,7 +3,8 @@
 package dns
 
 import (
-	"fmt"
+	"codeberg.org/miekg/dns/internal/pack"
+	"codeberg.org/miekg/dns/internal/unpack"
 )
 
 func zpack(rr RR, msg []byte, off int, compression map[string]uint16) (int, error) {
@@ -185,7 +186,7 @@ func zpack(rr RR, msg []byte, off int, compression map[string]uint16) (int, erro
 	if x, ok := rr.(Packer); ok {
 		return x.Pack(msg, off)
 	}
-	return 0, fmt.Errorf("dns: no pack defined")
+	return 0, pack.ErrType
 }
 
 func zunpack(rr RR, data, msgBuf []byte) error {
@@ -367,5 +368,5 @@ func zunpack(rr RR, data, msgBuf []byte) error {
 	if x, ok := rr.(Packer); ok {
 		return x.Unpack(data)
 	}
-	return fmt.Errorf("dns: no unpack defined")
+	return unpack.ErrType
 }
