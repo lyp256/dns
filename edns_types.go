@@ -449,6 +449,7 @@ const (
 	ExtendedErrorUnableToConformToPolicy
 	ExtendedErrorSynthesized
 	ExtendedErrorInvalidQueryType
+	ExtendedErrorNewDelegationOnly
 )
 
 // ExtendedErrorToString maps extended error info codes to a human readable description. This is used inside
@@ -485,6 +486,7 @@ var ExtendedErrorToString = map[uint16]string{
 	ExtendedErrorUnableToConformToPolicy:     "Unable To Conform To Policy",
 	ExtendedErrorSynthesized:                 "Synthesized",
 	ExtendedErrorInvalidQueryType:            "Invalid Query Type",
+	ExtendedErrorNewDelegationOnly:           "New Delegation Only",
 }
 
 // StringToExtendedError is a map from human readable descriptions to extended error info codes.

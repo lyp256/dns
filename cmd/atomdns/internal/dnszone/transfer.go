@@ -31,8 +31,8 @@ func TransferOut(z Interface, ctx context.Context, w dns.ResponseWriter, r *dns.
 		i++
 		return true
 	})
-	for _, rr := range apex.RRs {
-		if s, ok := rr.(*dns.SOA); ok {
+	for j := range apex.RRs {
+		if s, ok := apex.RRs[j].(*dns.SOA); ok {
 			i++
 			env <- &dns.Envelope{Answer: []dns.RR{s}}
 		}

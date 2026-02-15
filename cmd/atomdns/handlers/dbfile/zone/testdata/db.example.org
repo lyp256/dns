@@ -105,3 +105,5 @@ sub.example.org.	1800	IN NS	sub1.example.net.
 					VYjahdV+TTkA3RBdnUI0hwXDm6U5k/weeZZr
 					ix1znORpOELbeLBMJW56cnaG+LGwOQfw9qqj
 					bOuULDst84s4+g== )
+deleg.example.org.  1800    IN DELEG server-ipv4=192.0.2.1 server-ipv6=2001:DB8::1
+            1800    IN DELEG server-name=ns2.example.miek.nl.,ns3.example.org.

@@ -127,6 +127,30 @@ func TestZone(t *testing.T) {
 			},
 		},
 		{
+			"dns:delegdelegation",
+			func() *dns.Msg { m := dns.NewMsg("a.deleg.example.org.", dns.TypeA); m.Delegation = true; return m },
+			func() *dns.Msg {
+				m := dns.NewMsg("a.deleg.example.org.", dns.TypeA)
+				m.Ns = []dns.RR{
+					dnstest.New("deleg.example.org. IN  DELEG server-ipv4=192.0.2.1 server-ipv6=2001:DB8::1"),
+					dnstest.New("deleg.example.org. IN  DELEG server-name=ns2.example.miek.nl.,ns3.example.org."),
+				}
+				return m
+			},
+		},
+		{
+			"dns:delegquery",
+			func() *dns.Msg { m := dns.NewMsg("deleg.example.org.", dns.TypeDELEG); return m },
+			func() *dns.Msg {
+				m := dns.NewMsg("deleg.example.org.", dns.TypeDELEG)
+				m.Answer = []dns.RR{
+					dnstest.New("deleg.example.org. IN  DELEG server-ipv4=192.0.2.1 server-ipv6=2001:DB8::1"),
+					dnstest.New("deleg.example.org. IN  DELEG server-name=ns2.example.miek.nl.,ns3.example.org."),
+				}
+				return m
+			},
+		},
+		{
 			"dns:nodata",
 			func() *dns.Msg { m := dns.NewMsg("a.example.org.", dns.TypeTXT); return m },
 			func() *dns.Msg {

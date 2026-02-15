@@ -27,15 +27,15 @@ type Interface interface {
 	// Walk walks the entire walk starting at the apex.
 	Walk(func(*Node) bool)
 	// AuthoritativeWalk walks the entire zone starting at the apex, but skips non-authoritative records:
-	// delegated (or should have been delegated) and glue recors.
+	// delegated (or should have been delegated) and glue records.
 	AuthoritativeWalk(func(*Node, bool) bool)
 }
 
 // Serial returns the SOA serial number of z, 0 is returned if there is none.
 func Serial(z Interface) uint32 {
 	apex := z.Apex()
-	for _, rr := range apex.RRs {
-		if s, ok := rr.(*dns.SOA); ok {
+	for j := range apex.RRs {
+		if s, ok := apex.RRs[j].(*dns.SOA); ok {
 			return s.Serial
 		}
 	}

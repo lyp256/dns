@@ -42,7 +42,6 @@ func Synthesize(z Interface, r *dns.Msg, sosynthesis, encloser *Node, re *Restar
 						r.Ns = append(r.Ns, rr)
 					}
 				}
-
 			}
 		}
 		if len(r.Answer) > 0 {
@@ -184,6 +183,9 @@ func MsgFound(z Interface, r *dns.Msg, encloser *Node, hint Hint, re *Restart) *
 				*section = append(*section, rr)
 				ds = true
 			}
+			if _, ok := rr.(*dns.DELEG); ok && r.Delegation {
+				*section = append(*section, rr)
+			}
 		}
 	}
 	if r.Security {
@@ -201,6 +203,9 @@ func MsgFound(z Interface, r *dns.Msg, encloser *Node, hint Hint, re *Restart) *
 		for _, rr := range encloser.RRs {
 			if s, ok := rr.(*dns.RRSIG); ok {
 				if s.TypeCovered == qtype {
+					*section = append(*section, rr)
+				}
+				if qtype == dns.TypeNS && s.TypeCovered == dns.TypeDELEG {
 					*section = append(*section, rr)
 				}
 				if hint == hintDelegation {

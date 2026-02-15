@@ -67,11 +67,11 @@ func (mux *ServeMux) match(q string, t uint16) (Handler, string) {
 	mux.RLock()
 	for ; !end; off, end = dnsutilNext(q, off) {
 		if h, ok := mux.z[q[off:]]; ok {
-			if t != TypeDS {
+			if t != TypeDS && t != TypeDELEG {
 				mux.RUnlock()
 				return h, q[off:]
 			}
-			// Continue for DS to see if we have a parent too, if so delegate to the parent.
+			// Continue for DS/DELEG to see if we have a parent too, if so delegate to the parent.
 			handler = h
 			ds = off
 		}

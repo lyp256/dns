@@ -48,9 +48,13 @@ Search:
 		if ok {
 			encloser = node
 
-			// Check for delegation, thus NS and (later) DELEG records. If this set contain NS records we have a delegation.
-			for _, rr := range node.RRs {
-				if _, ok := rr.(*dns.NS); ok {
+			// Check for delegation, thus NS and DELEG records. If this set contain NS/DELEG records we have a delegation.
+			for j := range node.RRs {
+				if _, ok := node.RRs[j].(*dns.NS); ok {
+					hint = hintDelegation
+					break Search
+				}
+				if _, ok := node.RRs[j].(*dns.DELEG); ok && m.Delegation {
 					hint = hintDelegation
 					break Search
 				}
