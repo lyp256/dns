@@ -9,5 +9,4 @@ $ORIGIN miek.nl.
                      IN   A          45.138.52.215
                      IN   AAAA       2a10:3781:2dc2:3::53
                      IN   LOC        51 36 9.000 N 6 8 32.000 E 32.00m
-
-; now for some delegation
+                     IN	  DNSKEY	256 3 15 Ryvtjb5yXhQTNugrANHKi+3Yqz0DwICGwOm1EHPyu/8=
