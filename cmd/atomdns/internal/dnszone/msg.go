@@ -213,9 +213,6 @@ func MsgFound(z Interface, r *dns.Msg, encloser *Node, hint Hint, re *Restart) *
 				if s.TypeCovered == qtype {
 					*section = append(*section, rr)
 				}
-				if qtype == dns.TypeNS && s.TypeCovered == dns.TypeDELEG {
-					*section = append(*section, rr)
-				}
 				if hint == hintDelegationNS || hint == hintDelegationDELEG {
 					if s.TypeCovered == dns.TypeDS {
 						*section = append(*section, rr)
