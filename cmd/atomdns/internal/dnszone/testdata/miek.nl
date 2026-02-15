@@ -1,3 +1,8 @@
+; Signed via atomdns.
+;
+; Conffile:
+;
+;
 TTL 60
 $ORIGIN miek.nl.
 @                    IN   SOA        linode.atoom.net. miek 1760366855 4H 1H 7W 4H
