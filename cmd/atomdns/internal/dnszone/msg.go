@@ -11,7 +11,8 @@ type Hint int
 
 const (
 	hintAnswer Hint = iota
-	hintDelegation
+	hintDelegationNS
+	hintDelegationDELEG
 	hintWildcard
 )
 
@@ -101,14 +102,19 @@ func Synthesize(z Interface, r *dns.Msg, sosynthesis, encloser *Node, re *Restar
 func MsgFound(z Interface, r *dns.Msg, encloser *Node, hint Hint, re *Restart) *dns.Msg {
 	section := &r.Answer
 	qtype := dns.RRToType(r.Question[0])
-	if hint == hintDelegation {
+	if hint == hintDelegationNS {
 		r.Authoritative = false
 		section = &r.Ns
 		qtype = dns.TypeNS
 	}
+	if hint == hintDelegationDELEG {
+		r.Authoritative = false
+		section = &r.Ns
+		qtype = dns.TypeDELEG
+	}
 
 	// NXDOOMAIN response.
-	if hint != hintDelegation && !dns.EqualName(encloser.Name, r.Question[0].Header().Name) {
+	if hint != hintDelegationNS && hint != hintDelegationDELEG && !dns.EqualName(encloser.Name, r.Question[0].Header().Name) {
 		for _, rr := range z.Apex().RRs {
 			if _, ok := rr.(*dns.SOA); ok {
 				r.Ns = append(r.Ns, rr)
@@ -160,9 +166,10 @@ func MsgFound(z Interface, r *dns.Msg, encloser *Node, hint Hint, re *Restart) *
 	ds := false // if no DS is added we need an NSEC proofing it is not there.
 	for _, rr := range encloser.RRs {
 		if dns.RRToType(rr) == qtype {
+			// Also adds DELEG rrs.
 			*section = append(*section, rr)
 		}
-		if hint == hintDelegation {
+		if hint == hintDelegationNS {
 			if n, ok := rr.(*dns.NS); ok {
 				// if the owner name is a child of the target we need to find the glue
 				if dnsutil.IsBelow(rr.Header().Name, n.Ns) {
@@ -189,7 +196,8 @@ func MsgFound(z Interface, r *dns.Msg, encloser *Node, hint Hint, re *Restart) *
 		}
 	}
 	if r.Security {
-		if hint == hintDelegation && !ds {
+		// Add proof we have no DS.
+		if (hint == hintDelegationNS || hint == hintDelegationDELEG) && !ds {
 			for _, rr := range encloser.RRs {
 				if dns.RRToType(rr) == dns.TypeNSEC {
 					*section = append(*section, rr)
@@ -208,7 +216,7 @@ func MsgFound(z Interface, r *dns.Msg, encloser *Node, hint Hint, re *Restart) *
 				if qtype == dns.TypeNS && s.TypeCovered == dns.TypeDELEG {
 					*section = append(*section, rr)
 				}
-				if hint == hintDelegation {
+				if hint == hintDelegationNS || hint == hintDelegationDELEG {
 					if s.TypeCovered == dns.TypeDS {
 						*section = append(*section, rr)
 					}

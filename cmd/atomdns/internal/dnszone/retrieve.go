@@ -50,12 +50,12 @@ Search:
 
 			// Check for delegation, thus NS and DELEG records. If this set contain NS/DELEG records we have a delegation.
 			for j := range node.RRs {
-				if _, ok := node.RRs[j].(*dns.NS); ok {
-					hint = hintDelegation
+				if _, ok := node.RRs[j].(*dns.DELEG); ok && m.Delegation {
+					hint = hintDelegationDELEG
 					break Search
 				}
-				if _, ok := node.RRs[j].(*dns.DELEG); ok && m.Delegation {
-					hint = hintDelegation
+				if _, ok := node.RRs[j].(*dns.NS); ok {
+					hint = hintDelegationNS
 					break Search
 				}
 			}

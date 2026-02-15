@@ -22,6 +22,10 @@ func (z *Zone) AuthoritativeWalk(fn func(*dnszone.Node, bool) bool) {
 					delegated[n.Name] = struct{}{}
 					break
 				}
+				if _, ok := rr.(*dns.DELEG); ok {
+					delegated[n.Name] = struct{}{}
+					break
+				}
 			}
 		}
 		auth, end := true, false
