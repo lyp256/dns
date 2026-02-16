@@ -503,3 +503,55 @@ func TestZoneEdgeCases(t *testing.T) {
 		})
 	}
 }
+
+func TestZoneDelegation(t *testing.T) {
+	z := New("miek.nl.", "testdata/deleg/miek.nl.signed")
+	if err := z.Load(); err != nil {
+		t.Fatal(err)
+	}
+	testcases := []struct {
+		name string
+		in   func() *dns.Msg
+		exp  func() *dns.Msg
+	}{
+		{
+			"dns:delegation",
+			func() *dns.Msg { m := dns.NewMsg("a.ns_only.miek.nl.", dns.TypeAAAA); m.Security = true; return m },
+			func() *dns.Msg {
+				m := dns.NewMsg("a.ns_only.miek.nl.", dns.TypeAAAA)
+				m.Ns = []dns.RR{
+					dnstest.New("ns_only.miek.nl. IN NS linode.atoom.net."),
+				}
+				return m
+			},
+		},
+	}
+	for _, tc := range testcases {
+		t.Run(tc.name, func(t *testing.T) {
+			expmsg := tc.exp()
+			exprrs := []dns.RR{}
+			for rr := range expmsg.RRs() {
+				exprrs = append(exprrs, rr)
+			}
+
+			rmsg := dnszone.Retrieve(z, tc.in(), nil)
+			gotrrs := []dns.RR{}
+			for rr := range rmsg.RRs() {
+				gotrrs = append(gotrrs, rr)
+			}
+			if !rmsg.Authoritative && !strings.Contains(tc.name, "delegation") {
+				t.Fatal("expected AA data")
+			}
+			if len(exprrs) != len(gotrrs) {
+				t.Errorf("expected %d RRs, got %d", len(exprrs), len(gotrrs))
+				t.Logf("%s", rmsg)
+			}
+			for i := range gotrrs {
+				if !dns.Equal(gotrrs[i], exprrs[i]) {
+					t.Logf("%s", rmsg)
+					t.Fatalf("expected %q and %q to be equal", gotrrs[i], exprrs[i])
+				}
+			}
+		})
+	}
+}
