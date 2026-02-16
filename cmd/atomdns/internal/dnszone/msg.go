@@ -112,11 +112,10 @@ func Found(z Interface, r *dns.Msg, encloser *Node, hint Hint, re *Restart) *dns
 				if dnsutil.IsBelow(rr.Header().Name, n.Ns) {
 					if glue, ok := z.Get(n.Ns); ok {
 						for _, rr := range glue.RRs {
-							if _, ok := rr.(*dns.A); ok {
+							switch rr := rr.(type) {
+							case *dns.A:
 								r.Extra = append(r.Extra, rr)
-								continue
-							}
-							if _, ok := rr.(*dns.AAAA); ok {
+							case *dns.AAAA:
 								r.Extra = append(r.Extra, rr)
 							}
 						}
@@ -126,9 +125,6 @@ func Found(z Interface, r *dns.Msg, encloser *Node, hint Hint, re *Restart) *dns
 			if _, ok := rr.(*dns.DS); ok && r.Security {
 				*section = append(*section, rr)
 				ds = true
-			}
-			if _, ok := rr.(*dns.DELEG); ok && r.Delegation {
-				*section = append(*section, rr)
 			}
 		}
 	}
