@@ -547,6 +547,26 @@ func TestZoneDelegation(t *testing.T) {
 			},
 		},
 		{
+			"dnssec:delegationdeleg",
+			func() *dns.Msg {
+				m := dns.NewMsg("a.deleg_only.miek.nl.", dns.TypeAAAA)
+				m.Security = true
+				return m
+			},
+			func() *dns.Msg {
+				m := dns.NewMsg("a.deleg_only.miek.nl.", dns.TypeAAAA)
+				m.Rcode = dns.RcodeNameError
+				m.Ns = []dns.RR{
+					dnstest.New(`deleg_only.miek.nl. IN DELEG server-ipv4="192.0.2.1" server-ipv6="2001:db8::1"`),
+					dnstest.New(`deleg_only.miek.nl. IN DELEG server-name="ns2.example.miek.nl.,ns3.example.org."`),
+					dnstest.New("deleg_only.miek.nl. IN NSEC ns_only.miek.nl. RRSIG NSEC DELEG"), // no DS
+					dnstest.New("deleg_only.miek.nl. IN RRSIG  NSEC 15 3 3600 20260324162254 20260215152254 52185 miek.nl. gvOZCp1kPF2B+eLWoQbqU53xNilY6Zm7AF8Q9iFF++7N4fau0NABhU9cKjd8HFA4h3tnVnvTB9coQ4NqrLLYDg=="),
+					dnstest.New("deleg_only.miek.nl. IN RRSIG  DELEG 15 3 3600 20260324162254 20260215152254 52185 miek.nl. r4yHZK7VWiiAg4t7lf3gdnX+ig4WxU4kbxlBRYbbqDQoRuD8R51wWAo26MCrHq+pcKYM9gKnzqa5H93GYEyPAw=="),
+				}
+				return m
+			},
+		},
+		{
 			"dnssec:delegationns+DE",
 			func() *dns.Msg {
 				m := dns.NewMsg("a.ns_only.miek.nl.", dns.TypeAAAA)
