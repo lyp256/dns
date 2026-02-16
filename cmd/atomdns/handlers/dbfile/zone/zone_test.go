@@ -331,7 +331,7 @@ func TestZoneWildcard(t *testing.T) {
 					dnstest.New("example. IN SOA     miek.example. miek.example. 3 2 3 4 5"),
 					dnstest.New("example. IN RRSIG   SOA 16 1 3600 20251008152815 20250910152815 7095 example. 3QyGt6+UNRqST/tex+lDZ4fyrSs5nyyxRBXTho8UTW1S99+koArKyoNMxIOXN2XiBdlsnvvaNa+Af9V1yR9TXsVXqm45lNvFY4lZcVpUXuyO2vgZJSOiZDypOh/hdaNpfPHyt6SMzETSbhpw548caxsA"),
 					dnstest.New("example. IN NSEC    sub.*.example. NS SOA MX RRSIG NSEC DNSKEY"),
-					dnstest.New("example.        IN RRSIG   NSEC 16 1 5 20251008152815 20250910152815 7095 example. vab6kNsy2t9oJFdAABHGdn/xDqjxKtvyuq1N8QNFXVmRroAcD5J56vQHY8fn2WCuMUlWNdNpYR+ANQOK8z620lGle/PQgoIi5DOz1V2EQ+bzRRmzHft79ZoAO5/xis8gY8XzcWoKGJB1qf8d+PrwTSAA"),
+					dnstest.New("example. IN RRSIG   NSEC 16 1 5 20251008152815 20250910152815 7095 example. vab6kNsy2t9oJFdAABHGdn/xDqjxKtvyuq1N8QNFXVmRroAcD5J56vQHY8fn2WCuMUlWNdNpYR+ANQOK8z620lGle/PQgoIi5DOz1V2EQ+bzRRmzHft79ZoAO5/xis8gY8XzcWoKGJB1qf8d+PrwTSAA"),
 					dnstest.New("_ssh._tcp.host2.example. IN NSEC    subdel.example. SRV RRSIG NSEC"),
 					dnstest.New("_ssh._tcp.host2.example. IN RRSIG   NSEC 16 4 5 20251008152815 20250910152815 7095 example. XObHcwh4vV7td01x0/Rfnx732Bq8Wn3ot/NckowRN6dRBUSnI1EPNoOWJLPFOSOY/yJMhgUtGcqAJOCugIaIryphRoNbdbxFxOhS0ytlTZsbOdx0/cSfs1ajuLJ9jkxCiEqPMY3E2pcznhJk8oT0ficA"),
 				}
@@ -521,7 +521,6 @@ func TestZoneDelegation(t *testing.T) {
 				m := dns.NewMsg("a.ns_only.miek.nl.", dns.TypeAAAA)
 				m.Ns = []dns.RR{
 					dnstest.New("ns_only.miek.nl. IN NS linode.atoom.net."),
-					dnstest.New("ns_only.miek.nl. IN RRSIG NS 15 3 3600 20260324102410 20260215092410 52185 miek.nl. ZQNX0e2B/8oGtHbvtaAXMJdLS4TJ/7wbzkeMFbcsR/lJmtfhI/72WREkb/SARECl7KlyT8u3Icx7M1U1hQGJBg=="),
 				}
 				return m
 			},
@@ -539,7 +538,7 @@ func TestZoneDelegation(t *testing.T) {
 				m.Ns = []dns.RR{
 					dnstest.New(`deleg_only.miek.nl. IN DELEG server-ipv4="192.0.2.1" server-ipv6="2001:db8::1"`),
 					dnstest.New(`deleg_only.miek.nl. IN DELEG server-name="ns2.example.miek.nl.,ns3.example.org."`),
-					dnstest.New("deleg_only.miek.nl. IN RRSIG DELEG 15 3 3600 20260324121417 20260215111417 52185 miek.nl. y4odxr0/kd9hgvcLDbRP7RYTGAIlbmBXgWV/rY4b9f+dFjTPGcVejhHUabLFXGPuZC7b52SOWuEnCHW6xwtbBg=="),
+					dnstest.New("deleg_only.miek.nl. IN RRSIG  DELEG 15 3 3600 20260324162254 20260215152254 52185 miek.nl. r4yHZK7VWiiAg4t7lf3gdnX+ig4WxU4kbxlBRYbbqDQoRuD8R51wWAo26MCrHq+pcKYM9gKnzqa5H93GYEyPAw=="),
 				}
 				return m
 			},

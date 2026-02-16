@@ -100,7 +100,7 @@ const (
 
 	TypeTA         uint16 = 32768
 	TypeDLV        uint16 = 32769
-	TypeDELEG      uint16 = 65432 // Provisional type code.
+	TypeDELEG      uint16 = 61440
 	TypeDELEGPARAM uint16 = 65433 // Provisional type code.
 	TypeReserved   uint16 = 65535
 )
