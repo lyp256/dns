@@ -135,7 +135,8 @@ func keypair(base string) (KeyPair, error) {
 		return KeyPair{}, fmt.Errorf("RR in %q is not a DNSKEY: %s", base+".key", dnsutil.TypeToString(dns.RRToType(rr)))
 	}
 	dnskey := rr.(*dns.DNSKEY)
-	ksk := dnskey.Flags&(1<<8) == (1<<8) && dnskey.Flags&1 == 1
+	ksk := (dnskey.Flags&dns.FlagZONE == dns.FlagZONE || dnskey.Flags&dns.FlagDELEG == dns.FlagDELEG) &&
+		dnskey.Flags&dns.FlagSEP == dns.FlagSEP
 	if !ksk {
 		return KeyPair{}, fmt.Errorf("DNSKEY is not a CSK/KSK")
 	}
