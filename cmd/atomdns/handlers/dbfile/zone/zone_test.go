@@ -485,7 +485,6 @@ func TestZoneEdgeCases(t *testing.T) {
 			}
 
 			rmsg := dnszone.Retrieve(z, tc.in(), nil)
-			println(rmsg.String())
 			gotrrs := []dns.RR{}
 			for rr := range rmsg.RRs() {
 				gotrrs = append(gotrrs, rr)
@@ -515,18 +514,20 @@ func TestZoneDelegation(t *testing.T) {
 		exp  func() *dns.Msg
 	}{
 		{
-			"dnssec:delegation-ns",
+			"dnssec:delegationns",
 			func() *dns.Msg { m := dns.NewMsg("a.ns_only.miek.nl.", dns.TypeAAAA); m.Security = true; return m },
 			func() *dns.Msg {
 				m := dns.NewMsg("a.ns_only.miek.nl.", dns.TypeAAAA)
 				m.Ns = []dns.RR{
 					dnstest.New("ns_only.miek.nl. IN NS linode.atoom.net."),
+					dnstest.New("ns_only.miek.nl. IN NSEC miek.nl. NS RRSIG NSEC"),
+					dnstest.New("ns_only.miek.nl. IN RRSIG NSEC 15 3 3600 20260324162254 20260215152254 52185 miek.nl. j/N/E1aUzaHOUXR1Kwe76ZUGs1XqCdnunV2YKiJ75EUx19DpgAcHYSqsqaGDqo2rCRdVTqZCVHyGtDdzsOeFDA==ns_only.miek.nl.    3600    IN      RRSIG   NSEC 15 3 3600 20260324162254 20260215152254 52185 miek.nl. j/N/E1aUzaHOUXR1Kwe76ZUGs1XqCdnunV2YKiJ75EUx19DpgAcHYSqsqaGDqo2rCRdVTqZCVHyGtDdzsOeFDA=="),
 				}
 				return m
 			},
 		},
 		{
-			"dnssec:delegation-deleg+DE",
+			"dnssec:delegationdeleg+DE",
 			func() *dns.Msg {
 				m := dns.NewMsg("a.deleg_only.miek.nl.", dns.TypeAAAA)
 				m.Security = true
@@ -538,13 +539,15 @@ func TestZoneDelegation(t *testing.T) {
 				m.Ns = []dns.RR{
 					dnstest.New(`deleg_only.miek.nl. IN DELEG server-ipv4="192.0.2.1" server-ipv6="2001:db8::1"`),
 					dnstest.New(`deleg_only.miek.nl. IN DELEG server-name="ns2.example.miek.nl.,ns3.example.org."`),
+					dnstest.New("deleg_only.miek.nl. IN NSEC ns_only.miek.nl. RRSIG NSEC DELEG"), // no DS
+					dnstest.New("deleg_only.miek.nl. IN RRSIG  NSEC 15 3 3600 20260324162254 20260215152254 52185 miek.nl. gvOZCp1kPF2B+eLWoQbqU53xNilY6Zm7AF8Q9iFF++7N4fau0NABhU9cKjd8HFA4h3tnVnvTB9coQ4NqrLLYDg=="),
 					dnstest.New("deleg_only.miek.nl. IN RRSIG  DELEG 15 3 3600 20260324162254 20260215152254 52185 miek.nl. r4yHZK7VWiiAg4t7lf3gdnX+ig4WxU4kbxlBRYbbqDQoRuD8R51wWAo26MCrHq+pcKYM9gKnzqa5H93GYEyPAw=="),
 				}
 				return m
 			},
 		},
 		{
-			"dnssec:delegation-ns+DE",
+			"dnssec:delegationns+DE",
 			func() *dns.Msg {
 				m := dns.NewMsg("a.ns_only.miek.nl.", dns.TypeAAAA)
 				m.Security = true
@@ -555,7 +558,23 @@ func TestZoneDelegation(t *testing.T) {
 				m := dns.NewMsg("a.ns_only.miek.nl.", dns.TypeAAAA)
 				m.Ns = []dns.RR{
 					dnstest.New("ns_only.miek.nl. IN NS linode.atoom.net."),
-					dnstest.New("ns_only.miek.nl. IN RRSIG NS 15 3 3600 20260324102410 20260215092410 52185 miek.nl. ZQNX0e2B/8oGtHbvtaAXMJdLS4TJ/7wbzkeMFbcsR/lJmtfhI/72WREkb/SARECl7KlyT8u3Icx7M1U1hQGJBg=="),
+					dnstest.New("ns_only.miek.nl. IN NSEC miek.nl. NS RRSIG NSEC"),
+					dnstest.New("ns_only.miek.nl. IN RRSIG NSEC 15 3 3600 20260324162254 20260215152254 52185 miek.nl. j/N/E1aUzaHOUXR1Kwe76ZUGs1XqCdnunV2YKiJ75EUx19DpgAcHYSqsqaGDqo2rCRdVTqZCVHyGtDdzsOeFDA==ns_only.miek.nl.    3600    IN      RRSIG   NSEC 15 3 3600 20260324162254 20260215152254 52185 miek.nl. j/N/E1aUzaHOUXR1Kwe76ZUGs1XqCdnunV2YKiJ75EUx19DpgAcHYSqsqaGDqo2rCRdVTqZCVHyGtDdzsOeFDA=="),
+				}
+				return m
+			},
+		},
+		{
+			"dns:delegationns+DE",
+			func() *dns.Msg {
+				m := dns.NewMsg("a.ns_only.miek.nl.", dns.TypeAAAA)
+				m.Delegation = true
+				return m
+			},
+			func() *dns.Msg {
+				m := dns.NewMsg("a.ns_only.miek.nl.", dns.TypeAAAA)
+				m.Ns = []dns.RR{
+					dnstest.New("ns_only.miek.nl. IN NS linode.atoom.net."),
 				}
 				return m
 			},
