@@ -36,7 +36,7 @@ func Retrieve(z Interface, m *dns.Msg, re *Restart) *dns.Msg {
 
 	// Doing apex queries separate simplifies the loop below as we can not have delegation, wildcards, etc.
 	if labels == dnsutil.Labels(qname) {
-		return MsgFound(z, r, z.Apex(), hintAnswer, re)
+		return Found(z, r, z.Apex(), hintAnswer, re)
 	}
 
 	labels++
@@ -80,5 +80,5 @@ Search:
 		return Synthesize(z, r, sosynthesis, encloser, re)
 	}
 
-	return MsgFound(z, r, encloser, hint, re)
+	return Found(z, r, encloser, hint, re)
 }

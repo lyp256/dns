@@ -21,7 +21,12 @@ const (
 // that validate the answer. If sosynthesis.Name != encloser.Name, those two NSECs need to be added.
 func Synthesize(z Interface, r *dns.Msg, sosynthesis, encloser *Node, re *Restart) *dns.Msg {
 	// Synthesis, can still lead to no data if the qtype doesn't match.
-	if len(sosynthesis.RRs) > 0 {
+	switch len(sosynthesis.RRs) {
+	case 0:
+		// NODATA response, when there are no RRs or when we fall through from above.
+		Ns(z, r)
+		NsWildcard(z, r)
+	default:
 		qtype := dns.RRToType(r.Question[0])
 		for _, rr := range sosynthesis.RRs {
 			if dns.RRToType(rr) == qtype {
@@ -45,34 +50,19 @@ func Synthesize(z Interface, r *dns.Msg, sosynthesis, encloser *Node, re *Restar
 				}
 			}
 		}
+
 		if len(r.Answer) > 0 {
 			return r
 		}
-		// NODATA, as the type isn't there, only need SOA + RRSIG.
-		for _, rr := range z.Apex().RRs {
-			if _, ok := rr.(*dns.SOA); ok {
-				r.Ns = append(r.Ns, rr)
-				continue
-			}
-			if r.Security {
-				if s, ok := rr.(*dns.RRSIG); ok && s.TypeCovered == dns.TypeSOA {
-					r.Ns = append(r.Ns, rr)
-				}
-			}
-		}
-		return r
-	}
 
-	// NODATA response, when there are no RRs or when we fall through from above.
-	if len(sosynthesis.RRs) == 0 {
-		Ns(z, r)
-		NsWildcard(z, r)
+		// NODATA: as the type isn't there, only need SOA + RRSIG.
+		NsNoData(z, r)
 	}
 
 	return r
 }
 
-func MsgFound(z Interface, r *dns.Msg, encloser *Node, hint Hint, re *Restart) *dns.Msg {
+func Found(z Interface, r *dns.Msg, encloser *Node, hint Hint, re *Restart) *dns.Msg {
 	section := &r.Answer
 	qtype := dns.RRToType(r.Question[0])
 	if hint == hintDelegationNS {
@@ -231,6 +221,20 @@ func NsWildcard(z Interface, r *dns.Msg) {
 				continue
 			}
 			if s, ok := rr.(*dns.RRSIG); ok && s.TypeCovered == dns.TypeNSEC {
+				r.Ns = append(r.Ns, rr)
+			}
+		}
+	}
+}
+
+func NsNoData(z Interface, r *dns.Msg) {
+	for _, rr := range z.Apex().RRs {
+		if _, ok := rr.(*dns.SOA); ok {
+			r.Ns = append(r.Ns, rr)
+			continue
+		}
+		if r.Security {
+			if s, ok := rr.(*dns.RRSIG); ok && s.TypeCovered == dns.TypeSOA {
 				r.Ns = append(r.Ns, rr)
 			}
 		}
