@@ -110,16 +110,7 @@ func Found(z Interface, r *dns.Msg, encloser *Node, hint Hint, re *Restart) *dns
 			if n, ok := rr.(*dns.NS); ok {
 				// if the owner name is a child of the target we need to find the glue
 				if dnsutil.IsBelow(rr.Header().Name, n.Ns) {
-					if glue, ok := z.Get(n.Ns); ok {
-						for _, rr := range glue.RRs {
-							switch rr := rr.(type) {
-							case *dns.A:
-								r.Extra = append(r.Extra, rr)
-							case *dns.AAAA:
-								r.Extra = append(r.Extra, rr)
-							}
-						}
-					}
+					ExtraGlue(z, r, n.Ns)
 				}
 			}
 			if _, ok := rr.(*dns.DS); ok && r.Security {
@@ -171,13 +162,14 @@ func Canonical(z Interface, r *dns.Msg, encloser *Node, re *Restart) *dns.Msg {
 	}
 
 	for _, rr := range encloser.RRs {
-		if c, ok := rr.(*dns.CNAME); ok {
-			r.Question[0].Header().Name = c.Target
+		switch rr := rr.(type) {
+		case *dns.CNAME:
+			r.Question[0].Header().Name = rr.Target
 			re.Answer = append(re.Answer, rr)
-			continue
-		}
-		if s, ok := rr.(*dns.RRSIG); ok && r.Security && s.TypeCovered == dns.TypeCNAME {
-			re.Answer = append(re.Answer, rr)
+		case *dns.RRSIG:
+			if r.Security && rr.TypeCovered == dns.TypeCNAME {
+				re.Answer = append(re.Answer, rr)
+			}
 		}
 	}
 	re.I++
@@ -233,6 +225,21 @@ func NsNoData(z Interface, r *dns.Msg) {
 			if s, ok := rr.(*dns.RRSIG); ok && s.TypeCovered == dns.TypeSOA {
 				r.Ns = append(r.Ns, rr)
 			}
+		}
+	}
+}
+
+func ExtraGlue(z Interface, r *dns.Msg, ns string) {
+	glue, ok := z.Get(ns)
+	if !ok {
+		return
+	}
+	for _, rr := range glue.RRs {
+		switch rr := rr.(type) {
+		case *dns.A:
+			r.Extra = append(r.Extra, rr)
+		case *dns.AAAA:
+			r.Extra = append(r.Extra, rr)
 		}
 	}
 }
