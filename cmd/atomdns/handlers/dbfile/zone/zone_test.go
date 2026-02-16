@@ -527,7 +527,7 @@ func TestZoneDelegation(t *testing.T) {
 			},
 		},
 		{
-			"dnssec:delegationdeleg+DE",
+			"dnssec:delegationdeleg+de",
 			func() *dns.Msg {
 				m := dns.NewMsg("a.deleg_only.miek.nl.", dns.TypeAAAA)
 				m.Security = true
@@ -554,7 +554,6 @@ func TestZoneDelegation(t *testing.T) {
 				return m
 			},
 			func() *dns.Msg {
-				// NXDOMAIN response: not according to spec.
 				m := dns.NewMsg("a.deleg_only.miek.nl.", dns.TypeAAAA)
 				m.Rcode = dns.RcodeNameError
 				m.Ns = []dns.RR{
@@ -569,7 +568,7 @@ func TestZoneDelegation(t *testing.T) {
 			},
 		},
 		{
-			"dnssec:delegationns+DE",
+			"dnssec:delegationns+de",
 			func() *dns.Msg {
 				m := dns.NewMsg("a.ns_only.miek.nl.", dns.TypeAAAA)
 				m.Security = true
@@ -587,7 +586,7 @@ func TestZoneDelegation(t *testing.T) {
 			},
 		},
 		{
-			"dns:delegationns+DE",
+			"dns:delegationns+de",
 			func() *dns.Msg {
 				m := dns.NewMsg("a.ns_only.miek.nl.", dns.TypeAAAA)
 				m.Delegation = true
@@ -602,7 +601,7 @@ func TestZoneDelegation(t *testing.T) {
 			},
 		},
 		{
-			"dnssec:delegationboth+DE",
+			"dnssec:delegationboth+de",
 			func() *dns.Msg {
 				m := dns.NewMsg("a.both.miek.nl.", dns.TypeAAAA)
 				m.Security = true
