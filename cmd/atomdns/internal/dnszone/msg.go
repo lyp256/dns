@@ -65,35 +65,8 @@ func Synthesize(z Interface, r *dns.Msg, sosynthesis, encloser *Node, re *Restar
 
 	// NODATA response, when there are no RRs or when we fall through from above.
 	if len(sosynthesis.RRs) == 0 {
-		for _, rr := range z.Apex().RRs {
-			if _, ok := rr.(*dns.SOA); ok {
-				r.Ns = append(r.Ns, rr)
-				continue
-			}
-			if r.Security {
-				if _, ok := rr.(*dns.NSEC); ok {
-					r.Ns = append(r.Ns, rr)
-				}
-				if s, ok := rr.(*dns.RRSIG); ok && (s.TypeCovered == dns.TypeSOA || s.TypeCovered == dns.TypeNSEC) {
-					r.Ns = append(r.Ns, rr)
-				}
-			}
-		}
-		if r.Security { // proving there is no wildcard
-			prev := z.Previous(r.Question[0].Header().Name)
-			if !dns.EqualName(prev.Name, z.Origin()) { // we already have the SOA records, don't repeat.
-				for _, rr := range prev.RRs {
-					if _, ok := rr.(*dns.NSEC); ok {
-						r.Ns = append(r.Ns, rr)
-						continue
-					}
-					if s, ok := rr.(*dns.RRSIG); ok && s.TypeCovered == dns.TypeNSEC {
-						r.Ns = append(r.Ns, rr)
-					}
-				}
-			}
-		}
-		return r
+		Ns(z, r)
+		NsWildcard(z, r)
 	}
 
 	return r
@@ -115,34 +88,8 @@ func MsgFound(z Interface, r *dns.Msg, encloser *Node, hint Hint, re *Restart) *
 
 	// NXDOOMAIN response.
 	if hint != hintDelegationNS && hint != hintDelegationDELEG && !dns.EqualName(encloser.Name, r.Question[0].Header().Name) {
-		for _, rr := range z.Apex().RRs {
-			if _, ok := rr.(*dns.SOA); ok {
-				r.Ns = append(r.Ns, rr)
-				continue
-			}
-			if r.Security {
-				if _, ok := rr.(*dns.NSEC); ok {
-					r.Ns = append(r.Ns, rr)
-				}
-				if s, ok := rr.(*dns.RRSIG); ok && (s.TypeCovered == dns.TypeSOA || s.TypeCovered == dns.TypeNSEC) {
-					r.Ns = append(r.Ns, rr)
-				}
-			}
-		}
-		if r.Security {
-			prev := z.Previous(r.Question[0].Header().Name)
-			if !dns.EqualName(prev.Name, z.Origin()) {
-				for _, rr := range prev.RRs {
-					if _, ok := rr.(*dns.NSEC); ok {
-						r.Ns = append(r.Ns, rr)
-						continue
-					}
-					if s, ok := rr.(*dns.RRSIG); ok && s.TypeCovered == dns.TypeNSEC {
-						r.Ns = append(r.Ns, rr)
-					}
-				}
-			}
-		}
+		Ns(z, r)
+		NsWildcard(z, r)
 		if re != nil {
 			r.Question[0].Header().Name = re.Name
 		}
@@ -227,21 +174,7 @@ func MsgFound(z Interface, r *dns.Msg, encloser *Node, hint Hint, re *Restart) *
 	}
 
 	// NODATA response.
-	for _, rr := range z.Apex().RRs {
-		if _, ok := rr.(*dns.SOA); ok {
-			r.Ns = append(r.Ns, rr)
-			continue
-		}
-		if r.Security {
-			if _, ok := rr.(*dns.NSEC); ok {
-				r.Ns = append(r.Ns, rr)
-			}
-			if s, ok := rr.(*dns.RRSIG); ok && (s.TypeCovered == dns.TypeSOA || s.TypeCovered == dns.TypeNSEC) {
-				r.Ns = append(r.Ns, rr)
-			}
-		}
-	}
-
+	Ns(z, r)
 	return r
 }
 
@@ -267,4 +200,39 @@ func Canonical(z Interface, r *dns.Msg, encloser *Node, re *Restart) *dns.Msg {
 		return r
 	}
 	return Retrieve(z, r, re)
+}
+
+func Ns(z Interface, r *dns.Msg) {
+	for _, rr := range z.Apex().RRs {
+		switch rr := rr.(type) {
+		case *dns.SOA:
+			r.Ns = append(r.Ns, rr)
+		case *dns.NSEC:
+			if r.Security {
+				r.Ns = append(r.Ns, rr)
+			}
+		case *dns.RRSIG:
+			if r.Security && (rr.TypeCovered == dns.TypeSOA || rr.TypeCovered == dns.TypeNSEC) {
+				r.Ns = append(r.Ns, rr)
+			}
+		}
+	}
+}
+
+func NsWildcard(z Interface, r *dns.Msg) {
+	if !r.Security {
+		return
+	}
+	prev := z.Previous(r.Question[0].Header().Name)
+	if !dns.EqualName(prev.Name, z.Origin()) {
+		for _, rr := range prev.RRs {
+			if _, ok := rr.(*dns.NSEC); ok {
+				r.Ns = append(r.Ns, rr)
+				continue
+			}
+			if s, ok := rr.(*dns.RRSIG); ok && s.TypeCovered == dns.TypeNSEC {
+				r.Ns = append(r.Ns, rr)
+			}
+		}
+	}
 }
