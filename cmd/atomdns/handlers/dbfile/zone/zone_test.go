@@ -515,12 +515,48 @@ func TestZoneDelegation(t *testing.T) {
 		exp  func() *dns.Msg
 	}{
 		{
-			"dns:delegation",
+			"dnssec:delegation-ns",
 			func() *dns.Msg { m := dns.NewMsg("a.ns_only.miek.nl.", dns.TypeAAAA); m.Security = true; return m },
 			func() *dns.Msg {
 				m := dns.NewMsg("a.ns_only.miek.nl.", dns.TypeAAAA)
 				m.Ns = []dns.RR{
 					dnstest.New("ns_only.miek.nl. IN NS linode.atoom.net."),
+					dnstest.New("ns_only.miek.nl. IN RRSIG NS 15 3 3600 20260324102410 20260215092410 52185 miek.nl. ZQNX0e2B/8oGtHbvtaAXMJdLS4TJ/7wbzkeMFbcsR/lJmtfhI/72WREkb/SARECl7KlyT8u3Icx7M1U1hQGJBg=="),
+				}
+				return m
+			},
+		},
+		{
+			"dnssec:delegation-deleg+DE",
+			func() *dns.Msg {
+				m := dns.NewMsg("a.deleg_only.miek.nl.", dns.TypeAAAA)
+				m.Security = true
+				m.Delegation = true
+				return m
+			},
+			func() *dns.Msg {
+				m := dns.NewMsg("a.deleg_only.miek.nl.", dns.TypeAAAA)
+				m.Ns = []dns.RR{
+					dnstest.New(`deleg_only.miek.nl. IN DELEG server-ipv4="192.0.2.1" server-ipv6="2001:db8::1"`),
+					dnstest.New(`deleg_only.miek.nl. IN DELEG server-name="ns2.example.miek.nl.,ns3.example.org."`),
+					dnstest.New("deleg_only.miek.nl. IN RRSIG DELEG 15 3 3600 20260324121417 20260215111417 52185 miek.nl. y4odxr0/kd9hgvcLDbRP7RYTGAIlbmBXgWV/rY4b9f+dFjTPGcVejhHUabLFXGPuZC7b52SOWuEnCHW6xwtbBg=="),
+				}
+				return m
+			},
+		},
+		{
+			"dnssec:delegation-ns+DE",
+			func() *dns.Msg {
+				m := dns.NewMsg("a.ns_only.miek.nl.", dns.TypeAAAA)
+				m.Security = true
+				m.Delegation = true
+				return m
+			},
+			func() *dns.Msg {
+				m := dns.NewMsg("a.ns_only.miek.nl.", dns.TypeAAAA)
+				m.Ns = []dns.RR{
+					dnstest.New("ns_only.miek.nl. IN NS linode.atoom.net."),
+					dnstest.New("ns_only.miek.nl. IN RRSIG NS 15 3 3600 20260324102410 20260215092410 52185 miek.nl. ZQNX0e2B/8oGtHbvtaAXMJdLS4TJ/7wbzkeMFbcsR/lJmtfhI/72WREkb/SARECl7KlyT8u3Icx7M1U1hQGJBg=="),
 				}
 				return m
 			},
@@ -538,9 +574,6 @@ func TestZoneDelegation(t *testing.T) {
 			gotrrs := []dns.RR{}
 			for rr := range rmsg.RRs() {
 				gotrrs = append(gotrrs, rr)
-			}
-			if !rmsg.Authoritative && !strings.Contains(tc.name, "delegation") {
-				t.Fatal("expected AA data")
 			}
 			if len(exprrs) != len(gotrrs) {
 				t.Errorf("expected %d RRs, got %d", len(exprrs), len(gotrrs))
