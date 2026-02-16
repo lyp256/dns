@@ -521,7 +521,7 @@ func TestZoneDelegation(t *testing.T) {
 				m.Ns = []dns.RR{
 					dnstest.New("ns_only.miek.nl. IN NS linode.atoom.net."),
 					dnstest.New("ns_only.miek.nl. IN NSEC miek.nl. NS RRSIG NSEC"),
-					dnstest.New("ns_only.miek.nl. IN RRSIG NSEC 15 3 3600 20260324162254 20260215152254 52185 miek.nl. j/N/E1aUzaHOUXR1Kwe76ZUGs1XqCdnunV2YKiJ75EUx19DpgAcHYSqsqaGDqo2rCRdVTqZCVHyGtDdzsOeFDA==ns_only.miek.nl.    3600    IN      RRSIG   NSEC 15 3 3600 20260324162254 20260215152254 52185 miek.nl. j/N/E1aUzaHOUXR1Kwe76ZUGs1XqCdnunV2YKiJ75EUx19DpgAcHYSqsqaGDqo2rCRdVTqZCVHyGtDdzsOeFDA=="),
+					dnstest.New("ns_only.miek.nl. IN RRSIG NSEC 15 3 3600 20260324162254 20260215152254 52185 miek.nl. j/N/E1aUzaHOUXR1Kwe76ZUGs1XqCdnunV2YKiJ75EUx19DpgAcHYSqsqaGDqo2rCRdVTqZCVHyGtDdzsOeFDA=="),
 				}
 				return m
 			},
@@ -580,7 +580,7 @@ func TestZoneDelegation(t *testing.T) {
 				m.Ns = []dns.RR{
 					dnstest.New("ns_only.miek.nl. IN NS linode.atoom.net."),
 					dnstest.New("ns_only.miek.nl. IN NSEC miek.nl. NS RRSIG NSEC"),
-					dnstest.New("ns_only.miek.nl. IN RRSIG NSEC 15 3 3600 20260324162254 20260215152254 52185 miek.nl. j/N/E1aUzaHOUXR1Kwe76ZUGs1XqCdnunV2YKiJ75EUx19DpgAcHYSqsqaGDqo2rCRdVTqZCVHyGtDdzsOeFDA==ns_only.miek.nl.    3600    IN      RRSIG   NSEC 15 3 3600 20260324162254 20260215152254 52185 miek.nl. j/N/E1aUzaHOUXR1Kwe76ZUGs1XqCdnunV2YKiJ75EUx19DpgAcHYSqsqaGDqo2rCRdVTqZCVHyGtDdzsOeFDA=="),
+					dnstest.New("ns_only.miek.nl. IN RRSIG NSEC 15 3 3600 20260324162254 20260215152254 52185 miek.nl. j/N/E1aUzaHOUXR1Kwe76ZUGs1XqCdnunV2YKiJ75EUx19DpgAcHYSqsqaGDqo2rCRdVTqZCVHyGtDdzsOeFDA=="),
 				}
 				return m
 			},
