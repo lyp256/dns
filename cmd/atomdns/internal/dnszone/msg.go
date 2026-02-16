@@ -88,8 +88,8 @@ func Found(z Interface, r *dns.Msg, encloser *Node, hint Hint, re *Restart) *dns
 	}
 
 	// If this is a CNAME we need to chase it within the zone for (up to 8?) CNAME chains.
-	for _, rr := range encloser.RRs {
-		if dns.RRToType(rr) == dns.TypeCNAME && qtype != dns.TypeCNAME {
+	for j := range encloser.RRs {
+		if dns.RRToType(encloser.RRs[j]) == dns.TypeCNAME && qtype != dns.TypeCNAME {
 			return Canonical(z, r, encloser, re)
 		}
 	}
@@ -135,24 +135,24 @@ func Found(z Interface, r *dns.Msg, encloser *Node, hint Hint, re *Restart) *dns
 	if r.Security {
 		// Add proof we have no DS.
 		if (hint == hintDelegationNS || hint == hintDelegationDELEG) && !ds {
-			for _, rr := range encloser.RRs {
-				if dns.RRToType(rr) == dns.TypeNSEC {
-					*section = append(*section, rr)
+			for j := range encloser.RRs {
+				if dns.RRToType(encloser.RRs[j]) == dns.TypeNSEC {
+					*section = append(*section, encloser.RRs[j])
 				}
-				if s, ok := rr.(*dns.RRSIG); ok && s.TypeCovered == dns.TypeNSEC {
-					*section = append(*section, rr)
+				if s, ok := encloser.RRs[j].(*dns.RRSIG); ok && s.TypeCovered == dns.TypeNSEC {
+					*section = append(*section, encloser.RRs[j])
 				}
 			}
 		}
 
-		for _, rr := range encloser.RRs {
-			if s, ok := rr.(*dns.RRSIG); ok {
+		for j := range encloser.RRs {
+			if s, ok := encloser.RRs[j].(*dns.RRSIG); ok {
 				if s.TypeCovered == qtype {
-					*section = append(*section, rr)
+					*section = append(*section, encloser.RRs[j])
 				}
 				if hint == hintDelegationNS || hint == hintDelegationDELEG {
 					if s.TypeCovered == dns.TypeDS {
-						*section = append(*section, rr)
+						*section = append(*section, encloser.RRs[j])
 					}
 				}
 			}
