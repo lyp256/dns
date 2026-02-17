@@ -88,19 +88,16 @@ func Found(z Interface, r *dns.Msg, encloser *Node, hint Hint, re *Restart) *dns
 	}
 
 	// If this is a CNAME we need to chase it within the zone for (up to 8?) CNAME chains.
-	for j := range encloser.RRs {
-		if dns.RRToType(encloser.RRs[j]) == dns.TypeCNAME && qtype != dns.TypeCNAME {
-			return Canonical(z, r, encloser, re)
-		}
+	if qtype != dns.TypeCNAME && IsCNAME(encloser.RRs) {
+		return Canonical(z, r, encloser, re)
 	}
 	if re != nil {
 		// First answer in the chain must have the original qname.
-		// But this is only true if we have a full chain. Use the saved re.Name
+		// But this is only true if we have a full chain. Use the saved re.Name.
 		r.Question[0].Header().Name = re.Name
 		r.Answer = append(r.Answer, re.Answer...)
 	}
 
-	ds := false // if no DS is added we need an NSEC proofing it is not there.
 	for _, rr := range encloser.RRs {
 		if dns.RRToType(rr) == qtype {
 			// Also adds DELEG rrs.
@@ -113,39 +110,14 @@ func Found(z Interface, r *dns.Msg, encloser *Node, hint Hint, re *Restart) *dns
 					ExtraGlue(z, r, n.Ns)
 				}
 			}
-			if _, ok := rr.(*dns.DS); ok && r.Security {
-				*section = append(*section, rr)
-				ds = true
-			}
-		}
-	}
-	if r.Security {
-		// Add proof we have no DS.
-		if (hint == hintDelegationNS || hint == hintDelegationDELEG) && !ds {
-			for j := range encloser.RRs {
-				if dns.RRToType(encloser.RRs[j]) == dns.TypeNSEC {
-					*section = append(*section, encloser.RRs[j])
-				}
-				if s, ok := encloser.RRs[j].(*dns.RRSIG); ok && s.TypeCovered == dns.TypeNSEC {
-					*section = append(*section, encloser.RRs[j])
-				}
-			}
-		}
-
-		for j := range encloser.RRs {
-			if s, ok := encloser.RRs[j].(*dns.RRSIG); ok {
-				if s.TypeCovered == qtype {
-					*section = append(*section, encloser.RRs[j])
-				}
-				if hint == hintDelegationNS || hint == hintDelegationDELEG {
-					if s.TypeCovered == dns.TypeDS {
-						*section = append(*section, encloser.RRs[j])
-					}
-				}
-			}
 		}
 	}
 
+	ds := SectionDS(section, r, encloser.RRs, hint)
+	if !ds {
+		SectionProof(section, r, encloser.RRs, hint)
+	}
+	SectionRRSIG(section, r, encloser.RRs, hint, qtype)
 	if len(*section) > 0 {
 		return r
 	}
@@ -242,4 +214,65 @@ func ExtraGlue(z Interface, r *dns.Msg, ns string) {
 			r.Extra = append(r.Extra, rr)
 		}
 	}
+}
+
+func SectionDS(section *[]dns.RR, r *dns.Msg, encloser []dns.RR, hint Hint) bool {
+	if hint != hintDelegationNS && hint != hintDelegationDELEG {
+		return false
+	}
+	if !r.Security {
+		return false
+	}
+	ds := false
+	for j := range encloser {
+		if _, ok := encloser[j].(*dns.DS); ok {
+			*section = append(*section, encloser[j])
+			ds = true
+		}
+	}
+	return ds
+}
+
+func SectionProof(section *[]dns.RR, r *dns.Msg, encloser []dns.RR, hint Hint) {
+	if hint != hintDelegationNS && hint != hintDelegationDELEG {
+		return
+	}
+	if !r.Security {
+		return
+	}
+	for j := range encloser {
+		if dns.RRToType(encloser[j]) == dns.TypeNSEC {
+			*section = append(*section, encloser[j])
+		}
+		if s, ok := encloser[j].(*dns.RRSIG); ok && s.TypeCovered == dns.TypeNSEC {
+			*section = append(*section, encloser[j])
+		}
+	}
+}
+
+func SectionRRSIG(section *[]dns.RR, r *dns.Msg, encloser []dns.RR, hint Hint, qtype uint16) {
+	if !r.Security {
+		return
+	}
+	for j := range encloser {
+		if s, ok := encloser[j].(*dns.RRSIG); ok {
+			if s.TypeCovered == qtype {
+				*section = append(*section, encloser[j])
+			}
+			if hint == hintDelegationNS || hint == hintDelegationDELEG {
+				if s.TypeCovered == dns.TypeDS {
+					*section = append(*section, encloser[j])
+				}
+			}
+		}
+	}
+}
+
+func IsCNAME(encloser []dns.RR) bool {
+	for j := range encloser {
+		if _, ok := encloser[j].(*dns.CNAME); ok {
+			return true
+		}
+	}
+	return false
 }
