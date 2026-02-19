@@ -1,6 +1,7 @@
 package dns
 
 import (
+	"encoding/binary"
 	"encoding/hex"
 	"time"
 
@@ -98,14 +99,18 @@ func TSIGVerify(m *Msg, k TSIGSigner, options *TSIGOption) error {
 		return ErrSig
 	}
 
-	last := len(m.Answer) + len(m.Ns) + len(m.Extra)
+	// Use the wire ARCOUNT rather than len(m.Extra) because Unpack() moves
+	// OPT and TSIG from Extra to Pseudo, making len(Extra) too small.
+	// Per RFC 8945 §4.3.2 the MAC covers all non-TSIG records including OPT.
+	wireArcount := int(binary.BigEndian.Uint16(m.Data[msgArcount:]))
+	last := len(m.Answer) + len(m.Ns) + wireArcount - 1 // -1 for TSIG itself
 	off := jump.To(last, m.Data)
 	if off == 0 {
 		return ErrNoTSIG.Fmt(": %s", "verify")
 	}
 
 	m.Data = m.Data[:off]
-	arcount := uint16(len(m.Extra))
+	arcount := uint16(wireArcount - 1)
 	pack.Uint16(arcount, m.Data, msgArcount) // decrease additional section count, because we removed the TSIG
 
 	// restore msg ID, as the origID is used to calculate hash, and set in m.Data.
