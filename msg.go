@@ -575,10 +575,30 @@ func (m *Msg) String() string {
 // isPseudo returns (1) true of we should have a pseudo section in this message, or not (0). It returns an
 // int becuse we need that number of the Extra section sizing.
 func (m *Msg) isPseudo() int {
-	if len(m.Pseudo) > 0 || m.UDPSize > MinMsgSize || m.Security || m.CompactAnswers || m.Delegation || m.Rcode > 0xF {
-		return 1
+	n := 0
+	// OPT is packed if any EDNS flags or options are set.
+	if m.UDPSize > MinMsgSize || m.Security || m.CompactAnswers || m.Delegation || m.Rcode > 0xF {
+		n++
+	} else {
+		for i := range m.Pseudo {
+			if _, ok := m.Pseudo[i].(EDNS0); ok {
+				n++
+				break
+			}
+		}
 	}
-	return 0
+	// TSIG or SIG(0) is packed if present in Pseudo.
+	for i := range m.Pseudo {
+		if _, ok := m.Pseudo[i].(*TSIG); ok {
+			n++
+			break
+		}
+		if _, ok := m.Pseudo[i].(*SIG); ok {
+			n++
+			break
+		}
+	}
+	return n
 }
 
 // Len returns the message length when in uncompressed wire format.
