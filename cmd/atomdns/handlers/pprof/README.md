@@ -13,52 +13,19 @@ temporarily.
 # Syntax
 
 ```
-pprof FILE|ADDR
-```
-
-- **FILE** is where you want to write the zone file to load. If the path is relative, the path from the global root config will be
-  prepended to it.
-
-If the handler block contains multiple zones, they all will use the _same_ **FILE**. And you must make
-sure that zone **FILE** is generic enough, i.e. use `@` for origins instead of domain names. Note that this break
-incoming transfers and thus will lead to an error when attempted.
-
-For extra control you can open the block and define multipe extra properties that deal with zone transfers.
-
-```
-dbfile FILE {
-    transfer {
-        from IP[:PORT] [IP[:PORT]]... {
-            key NAME ALGORITHM SECRET
-        }
-        to [IP[:PORT]]... {
-            notify IP[:PORT] [IP[:PORT]]...
-            source IP|IFACE [IP|IFACE]
-            key NAME ALGORITHM SECRET
-        }
-    }
+pprof [FILE|ADDRESS] {
+    block [RATE]
 }
 ```
 
-- `transfer` details how zone transfers are handled, `from` deals with incoming AXFR from **IP**, and `to`
-  deals with outgoing ones. Without `transfer` all transfers are prohibited. When transfer from a secondary
-  _all_ SOA timers are ignored, every 10 time minutes the upstream(s) is(/are) check for SOA updates.
-  - `from` allows for multiple upstream **IP**s to be specified, they will be tried in that order. Notifies
-    from those servers will be matched against **IP**s.
-    If `from` is used _multipe_ zones are disallowed, and will cause an error because the transferred zone
-    cant be shared. To save the zone file the directory of **FILE** must be writeable.
-  - The `key` specification is for TSIG signed transfers. The **SECRET** must be base64 encoded.
-  - `to` allows for multipe downstream **IP**s to be specified, those are all allowed to initiate a transfer.
-    If there are no **IP**s specfied the AXFR is open to the entire internet.
-  - If there is no `notify` the **IP**s as specified in `to` are used for sending notifies. If you
-    want to override this add a `notify` and put an (new) set of **IP**s there. There can be at the most two
-    IPs here, one for IPv4 and one for IPv6. With `source` you can set the source(s) address when sending the
-    notifies. You can use an interface name as **IFACE** and the routable IP address from the interface are also
-    used. The TSIG key specification is identical to that of `from`. For **IP** you can use IPv6 or IPv4
-    addresses, these are automatically matched up, i.e. a notify with a IPv4 address will use a IPv4 source and
-    vice versa.
+- **FILE** or **ADDRESS** is where to expose the profiling information. An **ADDRESS** is detected if it ends
+  in a port `:PORT`, otherwise it is assumed to be a file. When **FILE** is used and it is a relative file the
+  global root config will be prepended to it. If none are given this value defaults to "atomdns.prof".
 
-Note that a bare `transfer` is enough to allow for outgoing transfers.
+- Optionally a `block` enables block profiling, **RATE** defaults to 1. **RATE** must be a positive value.
+  See [Diagnostics, chapter profiling](https://golang.org/doc/diagnostics.html) and
+  [runtime.SetBlockProfileRate](https://golang.org/pkg/runtime/#SetBlockProfileRate) for what block
+  profiling entails.
 
 # Examples
 
