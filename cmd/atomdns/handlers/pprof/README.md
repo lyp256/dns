@@ -7,8 +7,8 @@ _pprof_ - publishes runtime profiling data
 The _pprof_ handler is used for getting performance data out of atomdns. It uses the builtin profiling from
 Go.
 
-This is a debugging tool. If you use pprof on a live server, consider restricting access or enabling it only
-temporarily.
+This is a debugging tool. If you use pprof on a live server, consider restricting access (when running the
+webserver) or enabling it only temporarily.
 
 # Syntax
 
@@ -29,47 +29,31 @@ pprof [FILE|ADDRESS] {
 
 # Examples
 
-Load the `example.org` zone from `db.example.org` and allow transfers to the internet, but send
-notifies to 10.240.1.1
+Write a `pgo.default` file in the current directory. This file can be used for PGO optimized Go builds.
 
 ```conffile
 example.org {
-    dbfile db.example.org {
-        transfer {
-            to {
-                notify 10.240.1.1
-            }
-        }
-    }
+    dbfile db.example.org
+    pprof pgo.default
+    kill 10m
 }
 ```
 
-Where `db.example.org` would contain RRs in the (text) presentation format from RFC 1035:
-
-```
-$ORIGIN example.org.
-@	3600 IN	SOA sns.dns.icann.org. noc.dns.icann.org. 2017042745 7200 3600 1209600 3600
-	3600 IN NS a.iana-servers.net.
-	3600 IN NS b.iana-servers.net.
-
-www     IN A     127.0.0.1
-        IN AAAA  ::1
-```
-
-Or use a single zone file for multiple zones:
+Or listen on an endpoint where `/debug/pprof` is exposed.
 
 ```conffile
 example.org example.net {
     dbfile example.org.signed {
-        transfer {
-            to 10.240.1.1 {
-                source eth0
-            }
-        }
-    }
+    pprof localhost:6053
 }
 ```
 
 # See Also
 
-See the _sign_ handler for signing your zones and see RFC 1035 for more info on how to structure zone files.
+See [Go's pprof documentation](https://golang.org/pkg/net/http/pprof/) and [Profiling Go
+Programs](https://blog.golang.org/profiling-go-programs).
+
+See [runtime.SetBlockProfileRate](https://golang.org/pkg/runtime/#SetBlockProfileRate) for
+background on block profiling.
+
+See atomdns-kill(1) on how to create short lived atomdns processes.
