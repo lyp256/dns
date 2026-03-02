@@ -109,7 +109,7 @@ func (s *Server) Start() error {
 	for i := range s.dtlsservers {
 		opt := func(srv *dns.Server) (err error) {
 			addr, _ := net.ResolveUDPAddr("udp", s.global.DtlsAddr)
-			srv.Net = "udp"
+			srv.Net = "tcp"
 			dtlsConfig := &dtls.Config{
 				ConnectContextMaker: func() (context.Context, func()) { return context.WithTimeout(context.Background(), 2*time.Second) },
 				Certificates:        s.global.TlsConfig.Certificates,
@@ -156,7 +156,7 @@ func (s *Server) Start() error {
 	if bi := builtinfo(); len(bi) == 4 {
 		slog.Info("Build", bi[0], bi[1], bi[2], bi[3])
 	}
-	slog.Info("Listening", "roles", strings.Join(roles, ","))
+	slog.Info("Listening", "roles", strings.Join(roles, ", "))
 	slog.Info("Launched", "config", s.global.Config, "PID", os.Getpid(), "version", "v"+s.version, "dns", dns.Version, "zones", len(s.global.Registered))
 	return nil
 }

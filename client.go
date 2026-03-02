@@ -10,7 +10,8 @@ import (
 	"time"
 )
 
-// A Client is a DNS client. It is safe to use a client from multiple goroutines.
+// A Client is a DNS client. It is safe to use a client from multiple goroutines. See [NewClient] for the
+// contructor, new(dns.Client) can be used as a client, but a [Transport] must be set.
 type Client struct {
 	*Transport // If Transport is nil it gets a [NewTransport].
 

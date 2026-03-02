@@ -218,6 +218,15 @@ func (g *Global) Setup(d conffile.Dispenser) error {
 					return d.ArgErr()
 				}
 			}
+			g.OnStartup(func() error {
+				log().Info("Startup", "dou", g.UnixAddr, "run", g.UnixLimits.Servers)
+				return nil
+			})
+			g.OnShutdown(func() error {
+				log().Info("Shutdown", "dou", g.UnixAddr)
+				os.Remove(g.UnixAddr)
+				return nil
+			})
 		case "dod":
 			g.DtlsLimits.Servers = 1
 			g.DtlsLimits.MaxTCPQueries = -1
