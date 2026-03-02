@@ -44,7 +44,7 @@
     dou {
         addr ~/dns.sock # Here we use ~ to refer to our home directory.
     }
-    # dod configures the DNS over DTLS listener
+    # dod configures the DNS over DTLS listener.
     dod {
         addr [::]:8054
         limits {
