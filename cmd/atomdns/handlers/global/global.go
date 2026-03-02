@@ -31,15 +31,18 @@ type Global struct {
 	// dns
 	Addr   string
 	Limits Limits
-	// doh
+	// doh - dns over http
 	HttpAddr   string
 	HttpLimits Limits
-	// dot
+	// dot - dns over tls
 	TlsAddr   string
 	TlsLimits Limits
-	// dou
+	// dou - dns over unix sockets
 	UnixAddr   string
 	UnixLimits Limits
+	// dod  - dns over dtls
+	DtlsAddr   string
+	DtlsLimits Limits
 	// tls
 	TlsConfig     *tls.Config // manual
 	TlsCertConfig *certmagic.Config
