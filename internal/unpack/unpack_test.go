@@ -19,6 +19,13 @@ func TestName(t *testing.T) {
 		// beginning of a message, ID (98, 24),... then miek.nl as question = 0 15 (mx as type) and 0 01 as
 		// class. But then 192 12 which is a pointer to miek.nl, so lets decode that.
 		{[]byte{98, 24, 129, 128, 0, 1, 0, 5, 0, 0, 0, 1, 4, 109, 105, 101, 107, 2, 110, 108, 0, 0, 15, 0, 1, 192, 12, 0}, 25, "miek.nl.", 27},
+		// Label with a literal dot: "support.norrland" as a single 16-byte label, followed by "nordlo.com".
+		// Wire: 16 "support.norrland" 6 "nordlo" 3 "com" 0
+		{[]byte{16, 's', 'u', 'p', 'p', 'o', 'r', 't', '.', 'n', 'o', 'r', 'r', 'l', 'a', 'n', 'd', 6, 'n', 'o', 'r', 'd', 'l', 'o', 3, 'c', 'o', 'm', 0}, 0, `support\.norrland.nordlo.com.`, 29},
+		// Label with a backslash: "a\b" as a single 3-byte label, followed by "example.com".
+		{[]byte{3, 'a', '\\', 'b', 7, 'e', 'x', 'a', 'm', 'p', 'l', 'e', 3, 'c', 'o', 'm', 0}, 0, `a\\b.example.com.`, 17},
+		// Label with non-printable byte (0x01): wire 3 "a\x01b" 0
+		{[]byte{3, 'a', 0x01, 'b', 0}, 0, `a\001b.`, 5},
 	}
 	for i, tc := range testcases {
 		t.Run(fmt.Sprintf("test %d", i), func(t *testing.T) {

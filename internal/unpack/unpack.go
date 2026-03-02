@@ -132,10 +132,39 @@ func Name(s *cryptobyte.String, msgBuf []byte) (string, error) {
 				return "", &Error{"name exceeded max wire-format octets: " + string(*s)}
 			}
 
-			ln := len(name)
-			name = name[:ln+int(c)+1]          // extend slice
-			cs.CopyBytes(name[ln : ln+int(c)]) // copy label into correct place
-			name[ln+int(c)] = '.'
+			// Read the raw label bytes.
+			var label []byte
+			if !cs.ReadBytes(&label, int(c)) {
+				return "", &Error{"overflow name"}
+			}
+
+			// Check if any byte needs escaping (RFC 4343 / RFC 1035 §5.1).
+			needsEscape := false
+			for _, b := range label {
+				if b == '.' || b == '\\' || b < ' ' || b > '~' {
+					needsEscape = true
+					break
+				}
+			}
+
+			if !needsEscape {
+				// Fast path: no escaping needed, just append label + dot.
+				ln := len(name)
+				name = append(name[:ln], label...)
+				name = append(name, '.')
+			} else {
+				// Slow path: escape special characters.
+				for _, b := range label {
+					if b == '.' || b == '\\' {
+						name = append(name, '\\', b)
+					} else if b < ' ' || b > '~' {
+						name = append(name, ddd.Escape(b)...)
+					} else {
+						name = append(name, b)
+					}
+				}
+				name = append(name, '.')
+			}
 
 		case 0xC0: // pointer
 			if msgBuf == nil {

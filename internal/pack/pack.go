@@ -204,44 +204,96 @@ func Name(s string, msg []byte, off int, compression map[string]uint16, compress
 	// Except for escaped dots (\.), which are normal dots. There is also a trailing zero.
 
 	// Emit sequence of counted strings, chopping at dots.
-	var (
-		begin    int
-		labelLen int
-	)
+	// We handle escape sequences: \. is a literal dot within a label,
+	// \\ is a literal backslash, and \DDD is an octet value.
+	var begin int
 
 	for begin < ls {
-		i := strings.IndexByte(s[begin:], '.')
-		if i == -1 {
+		// Find the next unescaped dot (label separator).
+		i := begin
+		escaped := false
+		for i < ls {
+			if escaped {
+				escaped = false
+				i++
+				continue
+			}
+			if s[i] == '\\' {
+				escaped = true
+				i++
+				continue
+			}
+			if s[i] == '.' {
+				break
+			}
+			i++
+		}
+		if i >= ls {
 			break
 		}
-		i += begin
 
-		labelLen = i - begin
-		if labelLen >= 1<<6 { // top two bits of length must be clear
-			return lenmsg, &Error{"illegal label type in name: " + s}
-		}
-		if labelLen == 0 {
-			return lenmsg, &Error{"consecutive dots in name: " + s}
-		}
+		// i now points to an unescaped dot.
+		labelPresentation := s[begin:i]
 
-		// off can already (we're in a loop) be bigger than len(msg)
-		if off+labelLen >= lenmsg {
-			return lenmsg, &Error{"overflow name"}
-		}
-
-		if compress && labelLen > 1 { // don't try to compress '.'
-			if p, ok := compression[s[begin:]]; ok {
-				binary.BigEndian.PutUint16(msg[off:], 0xC000|p)
-				return off + 2, nil
+		// Decode escape sequences to get the raw wire-format label bytes.
+		// Fast path: if no backslash, the presentation form is the wire form.
+		var labelLen int
+		if !strings.ContainsRune(labelPresentation, '\\') {
+			labelLen = len(labelPresentation)
+			if labelLen >= 1<<6 {
+				return lenmsg, &Error{"illegal label type in name: " + s}
 			}
+			if labelLen == 0 {
+				return lenmsg, &Error{"consecutive dots in name: " + s}
+			}
+			if off+1+labelLen > lenmsg {
+				return lenmsg, &Error{"overflow name"}
+			}
+			if compress && labelLen > 1 {
+				if p, ok := compression[s[begin:]]; ok {
+					binary.BigEndian.PutUint16(msg[off:], 0xC000|p)
+					return off + 2, nil
+				}
+			}
+			if compression != nil && off < maxCompressionOffset {
+				compression[s[begin:]] = uint16(off)
+			}
+			msg[off] = byte(labelLen)
+			copy(msg[off+1:], labelPresentation)
+		} else {
+			// Slow path: unescape to produce wire-format label bytes.
+			labelOff := 0
+			for j := 0; j < len(labelPresentation); {
+				b, size := ddd.Next(labelPresentation, j)
+				if size == 0 {
+					return lenmsg, &Error{"bad escape in name: " + s}
+				}
+				// Write into msg after the length byte (off+1).
+				if off+1+labelOff >= lenmsg {
+					return lenmsg, &Error{"overflow name"}
+				}
+				msg[off+1+labelOff] = b
+				labelOff++
+				j += size
+			}
+			labelLen = labelOff
+			if labelLen >= 1<<6 {
+				return lenmsg, &Error{"illegal label type in name: " + s}
+			}
+			if labelLen == 0 {
+				return lenmsg, &Error{"consecutive dots in name: " + s}
+			}
+			if compress && labelLen > 1 {
+				if p, ok := compression[s[begin:]]; ok {
+					binary.BigEndian.PutUint16(msg[off:], 0xC000|p)
+					return off + 2, nil
+				}
+			}
+			if compression != nil && off < maxCompressionOffset {
+				compression[s[begin:]] = uint16(off)
+			}
+			msg[off] = byte(labelLen)
 		}
-		if compression != nil && off < maxCompressionOffset {
-			compression[s[begin:]] = uint16(off)
-		}
-
-		// the following is covered by the length check above
-		msg[off] = byte(labelLen)
-		copy(msg[off+1:], s[begin:i])
 
 		off += 1 + labelLen
 		begin = i + 1

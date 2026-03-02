@@ -31,6 +31,20 @@ func TestName(t *testing.T) {
 		{`www..example.org.`, false, nil},
 		{`www.example.org..`, false, nil},
 	}
+	// Escaped dots and backslashes in labels.
+	testcases = append(testcases,
+		struct {
+			in   string
+			ok   bool
+			comp map[string]uint16
+		}{`support\.norrland.nordlo.com.`, true, newmap(`support\.norrland.nordlo.com.`, 0, "nordlo.com.", 17, "com.", 24)},
+		struct {
+			in   string
+			ok   bool
+			comp map[string]uint16
+		}{`a\\b.example.com.`, true, newmap(`a\\b.example.com.`, 0, "example.com.", 4, "com.", 12)},
+	)
+
 	buf := make([]byte, 256)
 	for i, tc := range testcases {
 		t.Run(fmt.Sprintf("test %d", i), func(t *testing.T) {
@@ -46,6 +60,32 @@ func TestName(t *testing.T) {
 				t.Errorf("expected compression map\n %v, got\n %v", tc.comp, comp)
 			}
 		})
+	}
+}
+
+func TestNameEscapedWireBytes(t *testing.T) {
+	// Verify that packing "support\.norrland.nordlo.com." produces the correct
+	// wire-format bytes: a single 16-byte label "support.norrland" (with a
+	// literal dot), followed by "nordlo" and "com".
+	buf := make([]byte, 256)
+	off, err := Name(`support\.norrland.nordlo.com.`, buf, 0, nil, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []byte{
+		16, 's', 'u', 'p', 'p', 'o', 'r', 't', '.', 'n', 'o', 'r', 'r', 'l', 'a', 'n', 'd',
+		6, 'n', 'o', 'r', 'd', 'l', 'o',
+		3, 'c', 'o', 'm',
+		0,
+	}
+	got := buf[:off]
+	if len(got) != len(want) {
+		t.Fatalf("length mismatch: got %d, want %d", len(got), len(want))
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Fatalf("byte %d: got %d (%c), want %d (%c)", i, got[i], got[i], want[i], want[i])
+		}
 	}
 }
 
