@@ -49,6 +49,12 @@ If no servers (see below) are defined atomdns start a DNS server on port 53.
     dou {
         addr SOCKET
     }
+    dod {
+        addr ADDRESS
+        limits {
+            run EXPR
+        }
+    }
     tls ISSUER {
         cert CERT KEY
         ca URL
@@ -86,7 +92,7 @@ This is parsed in-order and some settings depend on `root` and/or `debug`, so se
 
 ## `dns`
 
-With `dns` you set DNS (port (usually) 53, TCP and UDP) server options, defined are.
+With `dns` (RFC 1035) you set DNS (port (usually) 53, TCP and UDP) server options, defined are.
 
 - `addr` **ADDRESS**: listen on this address, default is `[::]:53`.
 - `limits` set further limits:
@@ -112,7 +118,7 @@ This requires a `tls` setup too.
 
 ## `doh`
 
-With `doh` you set HTTP server options, defined are.
+With `doh` (RFC 8484) you set HTTP server options, defined are.
 
 - `addr` **ADDRESS**: listen on this address, default is `[::]:443`.
 - `limits` set further limits:
@@ -137,6 +143,17 @@ With `dou` you configure an Unix domain socket to listen on, defined are.
 
 Querying over a Unix domain socket needs to be done using the TCP packet format, for example:
 `kdig +tcp www.example.org @/tmp/atomdns.sock`, if **SOCKET** is set to `/tmp/atomdns.sock`.
+
+## `dod`
+
+With `dod` (RFC 8094) use the the DNS over DTLS server options, defined are:
+
+- `addr` **ADDRESS**: liten on this address, default is `[::]:853`.
+- `limits` set further limits:
+  - `run` **EXPR**, run this many servers the default is `NumCPU()*1`, this can be a bare number,
+    like 5, or an expression like `NumCPU()*N`, where **N** is a whole number. `NumCPU()*` may be spelled in lowercase.
+
+This requires a `tls` setup too.
 
 ## `tls`
 
@@ -169,8 +186,9 @@ If **ISSUER** is `lets-encrypt`:
 
 Both `source` and `contact` are mandatory.
 
-To complete the challenge a web server needs to be running on port 443, if DOH is enabled (see `doh`), and is
-not already running on 443 another server will be started on that port just for the challenge.
+To complete the challenge a web server needs to be running on port 443, if DOH, DOT or DTLS is enabled (see
+`doh`, `dot`, or `dod`), and is not already running on 443 another server will be started on that port just
+for the challenge.
 
 # Examples
 
