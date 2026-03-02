@@ -45,6 +45,9 @@ type Server struct {
 
 	unixservers []*dns.Server
 	unixstarted chan error
+
+	dtlsservers []*dns.Server
+	dtlsstarted chan error
 }
 
 // Start starts a server.
@@ -112,6 +115,9 @@ func (s *Server) Start() error {
 		}
 		if s.global.TlsLimits.Servers > 0 {
 			roles = append(roles, "DOT:"+s.TlsAddr()[0])
+		}
+		if s.global.DtlsLimits.Servers > 0 {
+			roles = append(roles, "DOD:"+s.DtlsAddr()[0])
 		}
 	}
 	if s.global.UnixLimits.Servers > 0 {
@@ -413,6 +419,14 @@ func (s *Server) TlsAddr() []string {
 func (s *Server) UnixAddr() []string {
 	addr := make([]string, len(s.unixservers))
 	for i, srv := range s.unixservers {
+		addr[i] = srv.Listener.Addr().String()
+	}
+	return addr
+}
+
+func (s *Server) DtlsAddr() []string {
+	addr := make([]string, len(s.dtlsservers))
+	for i, srv := range s.dtlsservers {
 		addr[i] = srv.Listener.Addr().String()
 	}
 	return addr
