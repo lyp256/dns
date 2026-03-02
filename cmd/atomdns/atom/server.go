@@ -112,6 +112,8 @@ func (s *Server) Start() error {
 			srv.Net = "udp"
 			dtlsConfig := &dtls.Config{
 				ConnectContextMaker: func() (context.Context, func()) { return context.WithTimeout(context.Background(), 2*time.Second) },
+				Certificates:        s.global.TlsConfig.Certificates,
+				RootCAs:             s.global.TlsConfig.RootCAs,
 			}
 			srv.Listener, err = dtls.Listen("udp", addr, dtlsConfig)
 			return err
