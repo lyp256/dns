@@ -25,6 +25,7 @@ import (
 	"codeberg.org/miekg/dns/cmd/atomdns/internal/zlog"
 	"codeberg.org/miekg/dns/dnsutil"
 	"github.com/caddyserver/certmagic"
+	"github.com/pion/dtls/v2"
 	"golang.org/x/net/netutil"
 )
 
@@ -104,11 +105,28 @@ func (s *Server) Start() error {
 			return fmt.Errorf("dou: %s", err)
 		}
 	}
+	for i := range s.dtlsservers {
+		opt := func(srv *dns.Server) (err error) {
+			addr, _ := net.ResolveUDPAddr("udp", s.global.DtlsAddr)
+			srv.Net = "udp"
+			srv.Listener, err = dtls.Listen("udp", addr, nil)
+			return err
+		}
+		go Serve(s.dtlsstarted, s.dtlsservers[i], opt)
+	}
+	for range s.dtlsservers {
+		err := <-s.dtlsstarted
+		if err != nil {
+			return fmt.Errorf("dod: %s", err)
+		}
+	}
+
 	roles := []string{}
 	if addr := s.Addr(); len(addr) > 0 {
 		roles = append(roles, "DNS:"+addr[0])
 	}
 
+	// The following servers are only available if TLS is working.
 	if s.global.TlsConfig != nil || s.global.TlsCertConfig != nil {
 		if s.global.HttpLimits.Servers > 0 {
 			roles = append(roles, "DOH:"+s.HttpAddr()[0])
@@ -218,7 +236,7 @@ func New(conf string, r io.Reader) (*Server, error) {
 			ReuseAddr: true, ReusePort: true, TLSConfig: tlsConfig,
 			Handler: s.mux, Net: "tcp", Addr: global.TlsAddr, MaxTCPQueries: global.TlsLimits.MaxTCPQueries,
 		}
-		msgInvalidFunc(s.servers[j], global.MetricsN)
+		msgInvalidFunc(s.tlsservers[j], global.MetricsN)
 		s.tlsservers[j].NotifyStartedFunc = func(_ context.Context) { s.tlsstarted <- nil }
 	}
 
@@ -245,8 +263,24 @@ func New(conf string, r io.Reader) (*Server, error) {
 		s.unixservers[j] = &dns.Server{
 			Handler: s.mux, Net: "unix", Addr: global.UnixAddr, MaxTCPQueries: global.UnixLimits.MaxTCPQueries,
 		}
-		msgInvalidFunc(s.servers[j], global.MetricsN)
+		msgInvalidFunc(s.unixservers[j], global.MetricsN)
 		s.unixservers[j].NotifyStartedFunc = func(_ context.Context) { s.unixstarted <- nil }
+	}
+
+	// dod servers
+	s.dtlsservers = make([]*dns.Server, global.DtlsLimits.Servers)
+	s.dtlsstarted = make(chan error, len(s.dtlsservers))
+	for j := range s.dtlsservers {
+		tlsConfig := &tls.Config{MinVersion: tls.VersionTLS12}
+		if global.TlsCertConfig != nil {
+			tlsConfig = global.TlsCertConfig.TLSConfig().Clone()
+		}
+		s.dtlsservers[j] = &dns.Server{
+			ReuseAddr: true, ReusePort: true, TLSConfig: tlsConfig,
+			Handler: s.mux, Net: "udp", Addr: global.DtlsAddr, MaxTCPQueries: global.DtlsLimits.MaxTCPQueries,
+		}
+		msgInvalidFunc(s.dtlsservers[j], global.MetricsN)
+		s.dtlsservers[j].NotifyStartedFunc = func(_ context.Context) { s.unixstarted <- nil }
 	}
 
 	// Check if we need something else running on 443 to do the challenge for TLS certs.
