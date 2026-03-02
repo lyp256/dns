@@ -44,6 +44,14 @@
     dou {
         addr ~/dns.sock # Here we use ~ to refer to our home directory.
     }
+    # dod configures the DNS over DTLS listener
+    dod {
+        addr [::]:8054
+        limits {
+            run 1
+        }
+    }
+
     # tls configures how atomdns configures TLS for doh and dot. In this case it's manual with the
     # certificates being places on the local disk. Note that the `root` directive is applied here, so
     # the certs can be found in handlers/global/testdata/... .
@@ -61,7 +69,6 @@
 
 # Configure to be authoritative for example.org.
 example.org {
-    root /tmp
     id # Add a request ID, see atomdns-id(7).
     log # Log, see atomdns-log(7).
     # kill 50s # Kill the server after 50 seconds, see atomdns-kill(7).

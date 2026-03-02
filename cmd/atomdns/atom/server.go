@@ -12,6 +12,7 @@ import (
 	"runtime"
 	"strings"
 	"sync/atomic"
+	"time"
 
 	"codeberg.org/miekg/dns"
 	"codeberg.org/miekg/dns/cmd/atomdns/atom/atomhttp"
@@ -109,7 +110,10 @@ func (s *Server) Start() error {
 		opt := func(srv *dns.Server) (err error) {
 			addr, _ := net.ResolveUDPAddr("udp", s.global.DtlsAddr)
 			srv.Net = "udp"
-			srv.Listener, err = dtls.Listen("udp", addr, nil)
+			dtlsConfig := &dtls.Config{
+				ConnectContextMaker: func() (context.Context, func()) { return context.WithTimeout(context.Background(), 2*time.Second) },
+			}
+			srv.Listener, err = dtls.Listen("udp", addr, dtlsConfig)
 			return err
 		}
 		go Serve(s.dtlsstarted, s.dtlsservers[i], opt)
@@ -280,7 +284,7 @@ func New(conf string, r io.Reader) (*Server, error) {
 			Handler: s.mux, Net: "udp", Addr: global.DtlsAddr, MaxTCPQueries: global.DtlsLimits.MaxTCPQueries,
 		}
 		msgInvalidFunc(s.dtlsservers[j], global.MetricsN)
-		s.dtlsservers[j].NotifyStartedFunc = func(_ context.Context) { s.unixstarted <- nil }
+		s.dtlsservers[j].NotifyStartedFunc = func(_ context.Context) { s.dtlsstarted <- nil }
 	}
 
 	// Check if we need something else running on 443 to do the challenge for TLS certs.
