@@ -216,9 +216,11 @@ func (g *Global) Setup(d conffile.Dispenser) error {
 					}
 				default:
 					return d.ArgErr()
+				}
+			}
 		case "dod":
-			g.DltLimits.Servers = 1
-			g.DltLimits.MaxTCPQueries = -1
+			g.DtlsLimits.Servers = 1
+			g.DtlsLimits.MaxTCPQueries = -1
 			for d.NextBlock(0) {
 				switch d.Val() {
 				case "addr":
