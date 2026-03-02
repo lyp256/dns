@@ -12,7 +12,6 @@ import (
 	"runtime"
 	"strings"
 	"sync/atomic"
-	"time"
 
 	"codeberg.org/miekg/dns"
 	"codeberg.org/miekg/dns/cmd/atomdns/atom/atomhttp"
@@ -26,7 +25,7 @@ import (
 	"codeberg.org/miekg/dns/cmd/atomdns/internal/zlog"
 	"codeberg.org/miekg/dns/dnsutil"
 	"github.com/caddyserver/certmagic"
-	"github.com/pion/dtls/v2"
+	"github.com/pion/dtls/v3"
 	"golang.org/x/net/netutil"
 )
 
@@ -110,12 +109,10 @@ func (s *Server) Start() error {
 		opt := func(srv *dns.Server) (err error) {
 			addr, _ := net.ResolveUDPAddr("udp", s.global.DtlsAddr)
 			srv.Net = "tcp"
-			dtlsConfig := &dtls.Config{
-				ConnectContextMaker: func() (context.Context, func()) { return context.WithTimeout(context.Background(), 2*time.Second) },
-				Certificates:        s.global.TlsConfig.Certificates,
-				RootCAs:             s.global.TlsConfig.RootCAs,
-			}
-			srv.Listener, err = dtls.Listen("udp", addr, dtlsConfig)
+			srv.Listener, err = dtls.ListenWithOptions("udp", addr,
+				dtls.WithCertificates(s.global.TlsConfig.Certificates...),
+				dtls.WithClientCAs(s.global.TlsConfig.RootCAs),
+			)
 			return err
 		}
 		go Serve(s.dtlsstarted, s.dtlsservers[i], opt)
