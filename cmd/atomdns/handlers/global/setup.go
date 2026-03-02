@@ -218,12 +218,35 @@ func (g *Global) Setup(d conffile.Dispenser) error {
 					return d.ArgErr()
 				}
 			}
+		case "dod":
+			g.DtlsLimits.Servers = 1
+			g.DtlsLimits.MaxTCPQueries = -1
+			for d.NextBlock(0) {
+				switch d.Val() {
+				case "addr":
+					addrs, err := d.RemainingAddrs()
+					if err != nil {
+						return d.PropErr(err)
+					}
+					if len(addrs) != 1 {
+						return d.PropErr(fmt.Errorf("need single address"))
+					}
+					g.DtlsAddr = addrs[0]
+				case "limits":
+					l, err := g.SetupLimits(&d)
+					if err != nil {
+						return err
+					}
+					if l.Servers != -1 {
+						g.DtlsLimits.Servers = l.Servers
+					}
+				default:
+					return d.ArgErr()
+				}
+			}
 			g.OnStartup(func() error {
-				log().Info("Startup", "dou", g.UnixAddr, "tcp", "-1", "run", g.UnixLimits.Servers)
+				log().Info("Startup", "dod", g.DtlsAddr, "run", g.DtlsLimits.Servers)
 				return nil
-			})
-			g.OnShutdown(func() error {
-				return os.Remove(g.UnixAddr)
 			})
 
 		case "metrics":

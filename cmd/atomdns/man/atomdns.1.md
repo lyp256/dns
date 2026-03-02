@@ -12,6 +12,9 @@ atomdns is a DNS server that chains handlers. Each handler handles a DNS feature
 transfering those to secondaries or just exporting metrics. There are many handlers, each described in their
 respective manual page.
 
+atomdns can handle: DNS (plain DNS), DOT (DNS over TLS), DOH (DNS over HTTP), DOU (DNS over Unix sockets) and
+DOD (DNS over DTLS) as protocols.
+
 The server atomdns can be reloaded by sending it the HUP signal, this reloads the handlers only, and does
 _not_ restart any of the (web) servers, so changes to server addresses and limits (see atomdns-global(7)) will not
 be applied through reloads. I.e. if you modified the health endpoint that change _will not_ be picked up.

@@ -12,6 +12,7 @@ import (
 	"runtime"
 	"strings"
 	"sync/atomic"
+	"time"
 
 	"codeberg.org/miekg/dns"
 	"codeberg.org/miekg/dns/cmd/atomdns/atom/atomhttp"
@@ -25,6 +26,7 @@ import (
 	"codeberg.org/miekg/dns/cmd/atomdns/internal/zlog"
 	"codeberg.org/miekg/dns/dnsutil"
 	"github.com/caddyserver/certmagic"
+	"github.com/pion/dtls/v2"
 	"golang.org/x/net/netutil"
 )
 
@@ -45,6 +47,9 @@ type Server struct {
 
 	unixservers []*dns.Server
 	unixstarted chan error
+
+	dtlsservers []*dns.Server
+	dtlsstarted chan error
 }
 
 // Start starts a server.
@@ -101,8 +106,31 @@ func (s *Server) Start() error {
 			return fmt.Errorf("dou: %s", err)
 		}
 	}
+	for i := range s.dtlsservers {
+		opt := func(srv *dns.Server) (err error) {
+			addr, _ := net.ResolveUDPAddr("udp", s.global.DtlsAddr)
+			srv.Net = "udp"
+			dtlsConfig := &dtls.Config{
+				ConnectContextMaker: func() (context.Context, func()) { return context.WithTimeout(context.Background(), 2*time.Second) },
+			}
+			srv.Listener, err = dtls.Listen("udp", addr, dtlsConfig)
+			return err
+		}
+		go Serve(s.dtlsstarted, s.dtlsservers[i], opt)
+	}
+	for range s.dtlsservers {
+		err := <-s.dtlsstarted
+		if err != nil {
+			return fmt.Errorf("dod: %s", err)
+		}
+	}
 
-	roles := []string{"DNS:" + s.Addr()[0]}
+	roles := []string{}
+	if addr := s.Addr(); len(addr) > 0 {
+		roles = append(roles, "DNS:"+addr[0])
+	}
+
+	// The following servers are only available if TLS is working.
 	if s.global.TlsConfig != nil || s.global.TlsCertConfig != nil {
 		if s.global.HttpLimits.Servers > 0 {
 			roles = append(roles, "DOH:"+s.HttpAddr()[0])
@@ -110,9 +138,17 @@ func (s *Server) Start() error {
 		if s.global.TlsLimits.Servers > 0 {
 			roles = append(roles, "DOT:"+s.TlsAddr()[0])
 		}
+		if s.global.DtlsLimits.Servers > 0 {
+			roles = append(roles, "DOD:"+s.DtlsAddr()[0])
+		}
 	}
 	if s.global.UnixLimits.Servers > 0 {
 		roles = append(roles, "DOU:"+s.UnixAddr()[0])
+	}
+
+	// bit of a cop out, but if roles is empty, we have nothing to run
+	if len(roles) == 0 {
+		return fmt.Errorf("no servers defined, nothing to do")
 	}
 
 	if bi := builtinfo(); len(bi) == 4 {
@@ -204,7 +240,7 @@ func New(conf string, r io.Reader) (*Server, error) {
 			ReuseAddr: true, ReusePort: true, TLSConfig: tlsConfig,
 			Handler: s.mux, Net: "tcp", Addr: global.TlsAddr, MaxTCPQueries: global.TlsLimits.MaxTCPQueries,
 		}
-		msgInvalidFunc(s.servers[j], global.MetricsN)
+		msgInvalidFunc(s.tlsservers[j], global.MetricsN)
 		s.tlsservers[j].NotifyStartedFunc = func(_ context.Context) { s.tlsstarted <- nil }
 	}
 
@@ -231,8 +267,24 @@ func New(conf string, r io.Reader) (*Server, error) {
 		s.unixservers[j] = &dns.Server{
 			Handler: s.mux, Net: "unix", Addr: global.UnixAddr, MaxTCPQueries: global.UnixLimits.MaxTCPQueries,
 		}
-		msgInvalidFunc(s.servers[j], global.MetricsN)
+		msgInvalidFunc(s.unixservers[j], global.MetricsN)
 		s.unixservers[j].NotifyStartedFunc = func(_ context.Context) { s.unixstarted <- nil }
+	}
+
+	// dod servers
+	s.dtlsservers = make([]*dns.Server, global.DtlsLimits.Servers)
+	s.dtlsstarted = make(chan error, len(s.dtlsservers))
+	for j := range s.dtlsservers {
+		tlsConfig := &tls.Config{MinVersion: tls.VersionTLS12}
+		if global.TlsCertConfig != nil {
+			tlsConfig = global.TlsCertConfig.TLSConfig().Clone()
+		}
+		s.dtlsservers[j] = &dns.Server{
+			ReuseAddr: true, ReusePort: true, TLSConfig: tlsConfig,
+			Handler: s.mux, Net: "udp", Addr: global.DtlsAddr, MaxTCPQueries: global.DtlsLimits.MaxTCPQueries,
+		}
+		msgInvalidFunc(s.dtlsservers[j], global.MetricsN)
+		s.dtlsservers[j].NotifyStartedFunc = func(_ context.Context) { s.dtlsstarted <- nil }
 	}
 
 	// Check if we need something else running on 443 to do the challenge for TLS certs.
@@ -405,6 +457,14 @@ func (s *Server) TlsAddr() []string {
 func (s *Server) UnixAddr() []string {
 	addr := make([]string, len(s.unixservers))
 	for i, srv := range s.unixservers {
+		addr[i] = srv.Listener.Addr().String()
+	}
+	return addr
+}
+
+func (s *Server) DtlsAddr() []string {
+	addr := make([]string, len(s.dtlsservers))
+	for i, srv := range s.dtlsservers {
 		addr[i] = srv.Listener.Addr().String()
 	}
 	return addr
