@@ -138,27 +138,25 @@ func Name(s *cryptobyte.String, msgBuf []byte) (string, error) {
 				return "", &Error{"overflow name"}
 			}
 
-			// Check if any byte needs escaping (RFC 4343 / RFC 1035 §5.1).
-			needsEscape := false
+			// Check if any byte in the label is a dot that needs escaping.
+			hasDot := false
 			for _, b := range label {
-				if b == '.' || b == '\\' || b < ' ' || b > '~' {
-					needsEscape = true
+				if b == '.' {
+					hasDot = true
 					break
 				}
 			}
 
-			if !needsEscape {
+			if !hasDot {
 				// Fast path: no escaping needed, just append label + dot.
 				ln := len(name)
 				name = append(name[:ln], label...)
 				name = append(name, '.')
 			} else {
-				// Slow path: escape special characters.
+				// Slow path: escape dots within the label.
 				for _, b := range label {
-					if b == '.' || b == '\\' {
-						name = append(name, '\\', b)
-					} else if b < ' ' || b > '~' {
-						name = append(name, ddd.Escape(b)...)
+					if b == '.' {
+						name = append(name, '\\', '.')
 					} else {
 						name = append(name, b)
 					}

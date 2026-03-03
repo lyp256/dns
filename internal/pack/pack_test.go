@@ -31,18 +31,13 @@ func TestName(t *testing.T) {
 		{`www..example.org.`, false, nil},
 		{`www.example.org..`, false, nil},
 	}
-	// Escaped dots and backslashes in labels.
+	// Escaped dot in label.
 	testcases = append(testcases,
 		struct {
 			in   string
 			ok   bool
 			comp map[string]uint16
 		}{`support\.norrland.nordlo.com.`, true, newmap(`support\.norrland.nordlo.com.`, 0, "nordlo.com.", 17, "com.", 24)},
-		struct {
-			in   string
-			ok   bool
-			comp map[string]uint16
-		}{`a\\b.example.com.`, true, newmap(`a\\b.example.com.`, 0, "example.com.", 4, "com.", 12)},
 	)
 
 	buf := make([]byte, 256)

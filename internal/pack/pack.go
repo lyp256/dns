@@ -203,24 +203,15 @@ func Name(s string, msg []byte, off int, compression map[string]uint16, compress
 	// Each dot ends a segment of the name. We trade each dot byte for a length byte.
 	// Except for escaped dots (\.), which are normal dots. There is also a trailing zero.
 
-	// Emit sequence of counted strings, chopping at dots.
-	// We handle escape sequences: \. is a literal dot within a label,
-	// \\ is a literal backslash, and \DDD is an octet value.
+	// Emit sequence of counted strings, chopping at unescaped dots.
 	var begin int
 
 	for begin < ls {
 		// Find the next unescaped dot (label separator).
 		i := begin
-		escaped := false
 		for i < ls {
-			if escaped {
-				escaped = false
-				i++
-				continue
-			}
-			if s[i] == '\\' {
-				escaped = true
-				i++
+			if s[i] == '\\' && i+1 < ls && s[i+1] == '.' {
+				i += 2 // skip escaped dot
 				continue
 			}
 			if s[i] == '.' {
@@ -235,10 +226,9 @@ func Name(s string, msg []byte, off int, compression map[string]uint16, compress
 		// i now points to an unescaped dot.
 		labelPresentation := s[begin:i]
 
-		// Decode escape sequences to get the raw wire-format label bytes.
 		// Fast path: if no backslash, the presentation form is the wire form.
 		var labelLen int
-		if !strings.ContainsRune(labelPresentation, '\\') {
+		if strings.IndexByte(labelPresentation, '\\') == -1 {
 			labelLen = len(labelPresentation)
 			if labelLen >= 1<<6 {
 				return lenmsg, &Error{"illegal label type in name: " + s}
@@ -261,20 +251,19 @@ func Name(s string, msg []byte, off int, compression map[string]uint16, compress
 			msg[off] = byte(labelLen)
 			copy(msg[off+1:], labelPresentation)
 		} else {
-			// Slow path: unescape to produce wire-format label bytes.
+			// Slow path: unescape \. sequences to produce wire-format label bytes.
 			labelOff := 0
-			for j := 0; j < len(labelPresentation); {
-				b, size := ddd.Next(labelPresentation, j)
-				if size == 0 {
-					return lenmsg, &Error{"bad escape in name: " + s}
-				}
-				// Write into msg after the length byte (off+1).
+			for j := 0; j < len(labelPresentation); j++ {
 				if off+1+labelOff >= lenmsg {
 					return lenmsg, &Error{"overflow name"}
 				}
-				msg[off+1+labelOff] = b
+				if labelPresentation[j] == '\\' && j+1 < len(labelPresentation) && labelPresentation[j+1] == '.' {
+					msg[off+1+labelOff] = '.'
+					j++ // skip the dot after backslash
+				} else {
+					msg[off+1+labelOff] = labelPresentation[j]
+				}
 				labelOff++
-				j += size
 			}
 			labelLen = labelOff
 			if labelLen >= 1<<6 {
