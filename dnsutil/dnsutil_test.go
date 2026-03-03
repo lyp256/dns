@@ -35,9 +35,9 @@ func TestIsFqdn(t *testing.T) {
 	}{
 		{"miek.nl", false},
 		{"miek.nl.", true},
-		{"miek.nl\\.", true},
-		{"miek.nl\\\\.", true},
-		{"miek.n\\..", true},
+		{"miek.nl\\.", false},   // trailing \. is an escaped dot, not FQDN
+		{"miek.nl\\\\.", false}, // trailing \. is still escaped dot (no \\ escape support)
+		{"miek.n\\..", true},    // ends with unescaped dot; \. in middle is escaped
 	}
 	for i, tc := range testcases {
 		got := IsFqdn(tc.in)

@@ -36,6 +36,10 @@ func Next(s string, offset int) (i int, end bool) {
 		return 0, true
 	}
 	for i = offset; i < len(s)-1; i++ {
+		if s[i] == '\\' && i+1 < len(s) && s[i+1] == '.' {
+			i++ // skip escaped dot
+			continue
+		}
 		if s[i] != '.' {
 			continue
 		}
@@ -63,6 +67,14 @@ func Prev(s string, n int) (i int, start bool) {
 		if s[l] != '.' {
 			continue
 		}
+		// Check if this dot is escaped by counting preceding backslashes.
+		bs := 0
+		for j := l - 1; j >= 0 && s[j] == '\\'; j-- {
+			bs++
+		}
+		if bs%2 != 0 {
+			continue // escaped dot, skip
+		}
 		n--
 		if n == 0 {
 			return l + 1, false
@@ -81,9 +93,21 @@ func Fqdn(s string) string {
 	return s + "."
 }
 
-// IsFqdn checks if a domain name is fully qualified. As this library doesn't support escapes in names, this
-// simply calls [strings.HasSuffix].
-func IsFqdn(s string) bool { return strings.HasSuffix(s, ".") }
+// IsFqdn checks if a domain name is fully qualified, i.e. ends with an unescaped dot.
+func IsFqdn(s string) bool {
+	l := len(s)
+	if l == 0 {
+		return false
+	}
+	if s[l-1] != '.' {
+		return false
+	}
+	// A trailing \. is an escaped dot (literal dot in label), not FQDN.
+	if l >= 2 && s[l-2] == '\\' {
+		return false
+	}
+	return true
+}
 
 // Canonical returns the domain name in canonical form. A name in canonical form is lowercase and fully qualified.
 // Only US-ASCII letters are affected. See Section 6.2 in RFC 4034.
@@ -118,11 +142,21 @@ func IsName(s string) bool {
 		begin int
 	)
 	for begin < ls {
-		i := strings.IndexByte(s[begin:], '.')
-		if i == -1 {
+		// Find the next unescaped dot.
+		i := begin
+		for i < ls {
+			if s[i] == '\\' && i+1 < ls && s[i+1] == '.' {
+				i += 2 // skip escaped dot
+				continue
+			}
+			if s[i] == '.' {
+				break
+			}
+			i++
+		}
+		if i >= ls {
 			break
 		}
-		i += begin
 
 		labelLen := i - begin
 		// top two bits of length must be clear and two dots back to back is not legal
