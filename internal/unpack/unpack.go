@@ -145,6 +145,7 @@ func Name(s *cryptobyte.String, msgBuf []byte) (string, error) {
 
 			// add the backslash at the right point
 			name = name[:ln+int(c)+2] // extra space
+			// walk name and copy all characters to left to make room for the \
 			for k := ln + int(c) + 1; k > ln+j; k-- {
 				name[k] = name[k-1]
 			}

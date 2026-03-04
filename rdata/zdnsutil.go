@@ -99,8 +99,8 @@ func dnsutilIsFqdn(s string) bool {
 	if ls == 1 {
 		return s == "."
 	}
-	dot := s[ls-1] == '.'
-	return dot && s[ls-2] != '\\'
+	// a non escape dot at the end means fqdn
+	return s[ls-1] == '.' && s[ls-2] != '\\'
 }
 
 // Canonical returns the domain name in canonical form. A name in canonical form is lowercase and fully qualified.

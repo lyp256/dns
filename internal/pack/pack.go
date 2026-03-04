@@ -221,7 +221,7 @@ func Name(s string, msg []byte, off int, compression map[string]uint16, compress
 			// search ahead for another dot
 			j := strings.IndexByte(s[begin+i+2:], '.')
 			if j == -1 {
-				break
+				break // not dot found, break as above
 			}
 			// i is the end of the label, 2 for \.
 			i += 2 + j
