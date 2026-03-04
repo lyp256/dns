@@ -53,10 +53,12 @@ func TestMsgBinary(t *testing.T) {
 	}{
 		{
 			"qname-escape-dot",
-			[]byte{},
+			// m := dns.NewMsg("support\\.norrland.nordlo.com.", dns.TypeMX)
+			[]byte{152, 100, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 16, 115, 117, 112, 112, 111, 114, 116, 46, 110, 111, 114, 114, 108, 97, 110, 100, 6, 110, 111, 114, 100, 108, 111, 3, 99, 111, 109, 0, 0, 15, 0, 1},
 			func(m *dns.Msg) error {
-				// check query name.
-				//				off, err := Name(`support\.norrland.nordlo.com.`, buf, 0, nil, false)
+				if x := m.Question[0].Header().Name; x != "support\\.norrland.nordlo.com." {
+					return fmt.Errorf("expected support\\.norrland.nordlo.com. as ownername, got %s", x)
+				}
 				return nil
 			},
 		},
