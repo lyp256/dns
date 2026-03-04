@@ -112,18 +112,19 @@ func TestCanonical(t *testing.T) {
 
 func TestIsName(t *testing.T) {
 	testcases := map[string]bool{
-		".":                 true,
-		"..":                false,
-		"double-dot..test":  false,
-		".leading-dot.test": false,
-		"@.":                true,
-		"www.example.com":   true,
-		"www.e%ample.com":   true,
-		"www.example.com.":  true,
-		"mi\\k.nl.":         true,
-		"mi\\k.nl":          true,
-		"mi\\..nl":          true,
-		"mi\\..nl.":         true,
+		".":                      true,
+		"..":                     false,
+		"double-dot..test":       false,
+		".leading-dot.test":      false,
+		"@.":                     true,
+		"www.example.com":        true,
+		"www.e%ample.com":        true,
+		"www.example.com.":       true,
+		"www.e\\.xa\\.mple.com.": true,
+		"mi\\k.nl.":              true,
+		"mi\\k.nl":               true,
+		"mi\\..nl":               true,
+		"mi\\..nl.":              true,
 	}
 	for tc, ok := range testcases {
 		ok1 := IsName(tc)

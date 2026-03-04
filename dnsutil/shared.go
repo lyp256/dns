@@ -150,6 +150,7 @@ func IsName(s string) bool {
 				return false
 			}
 			i += 1 + j
+			escape = true
 		}
 
 		i += begin
