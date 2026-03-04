@@ -38,6 +38,9 @@ func dnsutilNext(s string, offset int) (i int, end bool) {
 		return 0, true
 	}
 	for i = offset; i < len(s)-1; i++ {
+		if s[i] == '.' && i-1 > offset && s[i-1] == '\\' {
+			continue
+		}
 		if s[i] != '.' {
 			continue
 		}
@@ -62,6 +65,10 @@ func dnsutilPrev(s string, n int) (i int, start bool) {
 	}
 
 	for ; l >= 0 && n > 0; l-- {
+		if s[l] == '.' && l > 1 && s[l-1] == '\\' {
+			continue
+		}
+
 		if s[l] != '.' {
 			continue
 		}

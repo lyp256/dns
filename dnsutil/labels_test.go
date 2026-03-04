@@ -28,10 +28,12 @@ func TestNext(t *testing.T) {
 		int
 	}
 	testcases := map[next]int{
-		{"", 1}:             0,
-		{"www.miek.nl.", 0}: 4,
-		{"www.miek.nl.", 4}: 9,
-		{"www.miek.nl.", 9}: 12,
+		{"", 1}:               0,
+		{"www.miek.nl.", 0}:   4,
+		{"www.miek.nl.", 4}:   9,
+		{"www.miek.nl.", 9}:   12,
+		{"www\\.miek.nl.", 0}: 10,
+		{".www.miek.nl.", 0}:  1,
 	}
 	for tc, i := range testcases {
 		x, ok := Next(tc.string, tc.int)
@@ -56,11 +58,16 @@ func TestPrev(t *testing.T) {
 		{"www.miek.nl", 1}: 9,
 		{"www.miek.nl", 2}: 4,
 
+		{"www\\.miek.nl", 0}: 12,
+		{"www\\.miek.nl", 1}: 10,
+		{"www\\.miek.nl", 2}: 0,
+
 		{"www.miek.nl.", 5}: 0,
 		{"www.miek.nl", 5}:  0,
 
-		{"www.miek.nl.", 3}: 0,
-		{"www.miek.nl", 3}:  0,
+		{"www.miek.nl.", 3}:  0,
+		{"www.miek.nl", 3}:   0,
+		{"www\\.miek.nl", 3}: 0,
 	}
 	for s, i := range testcases {
 		x, ok := Prev(s.string, s.int)
