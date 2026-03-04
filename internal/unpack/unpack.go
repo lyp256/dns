@@ -137,20 +137,26 @@ func Name(s *cryptobyte.String, msgBuf []byte) (string, error) {
 			cs.CopyBytes(name[ln : ln+int(c)]) // copy label into correct place
 
 			// if this names contains dots, it's embedded and should be escaped.
-			j := bytes.IndexByte(name[ln:], '.')
-			if j == -1 {
+			dots := bytes.Count(name[ln:], []byte{'.'})
+			if dots == 0 {
 				name[ln+int(c)] = '.'
 				break
 			}
 
-			// add the backslash at the right point
-			name = name[:ln+int(c)+2] // extra space
-			// walk name and copy all characters to left to make room for the \ (maybe more than one)
-			for k := ln + int(c) + 1; k > ln+j; k-- {
-				name[k] = name[k-1]
+			// Add the backslash at the right point. We walk the name from the back by creating juts enough
+			// room to add (mutiple) '\' is we see a dot. We copy the current character to the back while
+			// keeping track of the dots we saw.
+			extra := 2*dots + 1
+			name = name[:ln+int(c)+extra] // extra space
+			dot := 0
+			for k := ln + int(c) + extra; k > ln; k-- {
+				name[k-dot] = name[k-extra]
+				if name[k-extra] == '.' {
+					dot++
+					name[k-dot] = '\\'
+				}
 			}
-			name[ln+j] = '\\'
-			name[ln+1+int(c)] = '.'
+			name[ln+int(c)+extra] = '.'
 
 		case 0xC0: // pointer
 			if msgBuf == nil {
