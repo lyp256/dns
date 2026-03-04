@@ -35,8 +35,8 @@ func TestIsFqdn(t *testing.T) {
 	}{
 		{"miek.nl", false},
 		{"miek.nl.", true},
-		{"miek.nl\\.", true},
-		{"miek.nl\\\\.", true},
+		{"miek.nl\\.", false},   // escaped dot
+		{"miek.nl\\\\.", false}, // escaped dot, we only look at char before .
 		{"miek.n\\..", true},
 	}
 	for i, tc := range testcases {

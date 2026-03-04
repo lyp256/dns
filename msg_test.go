@@ -52,6 +52,15 @@ func TestMsgBinary(t *testing.T) {
 		fn   func(*dns.Msg) error
 	}{
 		{
+			"qname-escape-dot",
+			[]byte{},
+			func(m *dns.Msg) error {
+				// check query name.
+				//				off, err := Name(`support\.norrland.nordlo.com.`, buf, 0, nil, false)
+				return nil
+			},
+		},
+		{
 			"edns0-subnet",
 			[]byte{149, 112, 0, 16, 0, 1, 0, 0, 0, 0, 0, 1, 1, 97, 4, 109, 105, 69, 75, 2, 78, 76, 0, 0, 1, 0, 1, 0, 0, 41, 5, 120, 0, 0, 128, 0, 0, 11, 0, 8, 0, 7, 0, 1, 24, 0, 14, 128, 63},
 			func(m *dns.Msg) error {

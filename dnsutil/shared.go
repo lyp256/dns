@@ -81,9 +81,18 @@ func Fqdn(s string) string {
 	return s + "."
 }
 
-// IsFqdn checks if a domain name is fully qualified. As this library doesn't support escapes in names, this
-// simply calls [strings.HasSuffix].
-func IsFqdn(s string) bool { return strings.HasSuffix(s, ".") }
+// IsFqdn checks if a domain name is fully qualified.
+func IsFqdn(s string) bool {
+	ls := len(s)
+	if ls == 0 {
+		return false
+	}
+	if ls == 1 {
+		return s == "."
+	}
+	dot := s[ls-1] == '.'
+	return dot && s[ls-2] != '\\'
+}
 
 // Canonical returns the domain name in canonical form. A name in canonical form is lowercase and fully qualified.
 // Only US-ASCII letters are affected. See Section 6.2 in RFC 4034.
