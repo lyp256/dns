@@ -1,6 +1,7 @@
 package unpack
 
 import (
+	"bytes"
 	"encoding/base32"
 	"encoding/base64"
 	"encoding/hex"
@@ -134,7 +135,21 @@ func Name(s *cryptobyte.String, msgBuf []byte) (string, error) {
 			ln := len(name)
 			name = name[:ln+int(c)+1]          // extend slice
 			cs.CopyBytes(name[ln : ln+int(c)]) // copy label into correct place
-			name[ln+int(c)] = '.'
+
+			// if this names contains dots, it's embedded and should be escaped.
+			j := bytes.IndexByte(name[ln:], '.')
+			if j == -1 {
+				name[ln+int(c)] = '.'
+				break
+			}
+
+			// add the backslash at the right point
+			name = name[:ln+int(c)+2] // extra space
+			for k := ln + int(c) + 1; k > ln+j; k-- {
+				name[k] = name[k-1]
+			}
+			name[ln+j] = '\\'
+			name[ln+1+int(c)] = '.'
 
 		case 0xC0: // pointer
 			if msgBuf == nil {

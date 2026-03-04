@@ -218,7 +218,7 @@ func Name(s string, msg []byte, off int, compression map[string]uint16, compress
 
 		escape = false
 		if i > 0 && s[begin+i-1] == '\\' { // escaped dot
-			// search ahead for anohter dot
+			// search ahead for another dot
 			j := strings.IndexByte(s[begin+i+2:], '.')
 			if j == -1 {
 				break
