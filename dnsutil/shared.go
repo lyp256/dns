@@ -132,7 +132,7 @@ func IsName(s string) bool {
 	var (
 		off    int
 		begin  int
-		escape bool
+		escape int
 	)
 	for begin < ls {
 		i := strings.IndexByte(s[begin:], '.')
@@ -140,7 +140,7 @@ func IsName(s string) bool {
 			break
 		}
 
-		escape = false
+		escape = 0
 		if i > 0 && s[begin+i-1] == '\\' { // escaped dot
 			if begin+i+2 > ls {
 				return false
@@ -150,11 +150,11 @@ func IsName(s string) bool {
 				return false
 			}
 			i += 1 + j
-			escape = true
+			escape = 1
 		}
 
 		i += begin
-		labelLen := i - begin - btoi(escape)
+		labelLen := i - begin - escape
 
 		// top two bits of length must be clear and two dots back to back is not legal
 		if labelLen == 0 || labelLen >= 1<<6 {
@@ -244,10 +244,3 @@ func Absolute(s, origin string) string {
 
 // maxSerialIncrement is the maximum difference between two serial numbers. See RFC 1982.
 const maxSerialIncrement = 2147483647
-
-func btoi(b bool) int {
-	if !b {
-		return 0
-	}
-	return 1
-}
