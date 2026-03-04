@@ -24,6 +24,8 @@ func TestName(t *testing.T) {
 		{[]byte{16, 's', 'u', 'p', 'p', 'o', 'r', 't', '.', 'n', 'o', 'r', 'r', 'l', 'a', 'n', 'd', 6, 'n', 'o', 'r', 'd', 'l', 'o', 3, 'c', 'o', 'm', 0}, 0, `support\.norrland.nordlo.com.`, 29},
 		// Wire: 16 "support.norrland" 10 "nordlo.com" 0
 		{[]byte{16, 's', 'u', 'p', 'p', 'o', 'r', 't', '.', 'n', 'o', 'r', 'r', 'l', 'a', 'n', 'd', 10, 'n', 'o', 'r', 'd', 'l', 'o', '.', 'c', 'o', 'm', 0}, 0, `support\.norrland.nordlo\.com.`, 29},
+		// Wire: 23 "support.norrland.nordlo" 3 "com" 0
+		{[]byte{23, 's', 'u', 'p', 'p', 'o', 'r', 't', '.', 'n', 'o', 'r', 'r', 'l', 'a', 'n', 'd', '.', 'n', 'o', 'r', 'd', 'l', 'o', 3, 'c', 'o', 'm', 0}, 0, `support\.norrland\.nordlo.com.`, 29},
 	}
 	for i, tc := range testcases {
 		t.Run(fmt.Sprintf("test %d", i), func(t *testing.T) {

@@ -57,7 +57,7 @@ Or if you sent an NSID EDNS0 option:
 
 Domain names are converted to presentation form as-is, there is no conversion of unprintable characters, i.e.
 \DDD are left as-is. Dots may be escaped "miek\.gieben.miek.nl." is allowed, escaping the escape "\\." is not
-supported.
+supported
 
 TXT character strings are converted to presentation form both when unpacked and when converted to strings.
 Tabs, carriage returns and line feeds will be converted to \t, \r and \n respectively. Back slashes and

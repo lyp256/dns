@@ -34,6 +34,7 @@ func TestName(t *testing.T) {
 		{`www\.example`, false, nil},
 		{`support\.norrland.nordlo.com.`, true, newmap(`support\.norrland.nordlo.com.`, 0, "nordlo.com.", 17, "com.", 24)},
 		{`support\.norrland.nordlo\.com.`, true, newmap(`support\.norrland.nordlo\.com.`, 0, `nordlo\.com.`, 17)},
+		{`support\.norrland\.nordlo.com.`, true, newmap(`support\.norrland\.nordlo.com.`, 0, "nordlo.com.", 18, "com.", 25)},
 	}
 	buf := make([]byte, 256)
 	for i, tc := range testcases {
