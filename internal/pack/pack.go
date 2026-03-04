@@ -356,8 +356,8 @@ func Names(names []string, msg []byte, off int, compress map[string]uint16) (int
 }
 
 func btoi(b bool) int {
-	if b {
-		return 1
+	if !b {
+		return 0
 	}
-	return 0
+	return 1
 }
