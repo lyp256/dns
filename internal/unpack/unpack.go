@@ -146,17 +146,16 @@ func Name(s *cryptobyte.String, msgBuf []byte) (string, error) {
 			// Add the backslash at the right point. We walk the name from the back by creating juts enough
 			// room to add (mutiple) '\' is we see a dot. We copy the current character to the back while
 			// keeping track of the dots we saw.
-			extra := 2*dots + 1
-			name = name[:ln+int(c)+extra] // extra space
+			name = name[:ln+int(c)+dots+1]
 			dot := 0
-			for k := ln + int(c) + extra; k > ln; k-- {
-				name[k-dot] = name[k-extra]
-				if name[k-extra] == '.' {
+			for k := ln + int(c); k > ln; k-- {
+				name[k+dots-dot] = name[k]
+				if name[k] == '.' {
 					dot++
-					name[k-dot] = '\\'
+					name[k+dots-dot] = '\\'
 				}
 			}
-			name[ln+int(c)+extra] = '.'
+			name[ln+int(c)+dots] = '.'
 
 		case 0xC0: // pointer
 			if msgBuf == nil {
