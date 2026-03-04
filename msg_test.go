@@ -63,6 +63,17 @@ func TestMsgBinary(t *testing.T) {
 			},
 		},
 		{
+			"qname-escape-dot-twice",
+			// m := dns.NewMsg("support\\.norrland.nordlo.com.", dns.TypeMX)
+			[]byte{152, 100, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 16, 115, 117, 112, 112, 111, 114, 116, '.', 110, 111, 114, 114, 108, 97, 110, 100, 10, 110, 111, 114, 100, 108, 111, '.', 99, 111, 109, 0, 0, 15, 0, 1},
+			func(m *dns.Msg) error {
+				if x := m.Question[0].Header().Name; x != "support\\.norrland.nordlo\\.com." {
+					return fmt.Errorf("expected support\\.norrland.nordlo.com. as ownername, got %s", x)
+				}
+				return nil
+			},
+		},
+		{
 			"edns0-subnet",
 			[]byte{149, 112, 0, 16, 0, 1, 0, 0, 0, 0, 0, 1, 1, 97, 4, 109, 105, 69, 75, 2, 78, 76, 0, 0, 1, 0, 1, 0, 0, 41, 5, 120, 0, 0, 128, 0, 0, 11, 0, 8, 0, 7, 0, 1, 24, 0, 14, 128, 63},
 			func(m *dns.Msg) error {

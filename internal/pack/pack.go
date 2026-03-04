@@ -217,14 +217,16 @@ func Name(s string, msg []byte, off int, compression map[string]uint16, compress
 		}
 
 		escape = false
-		if i > 0 && s[begin+i-1] == '\\' { // escaped dot
-			// search ahead for another dot
-			j := strings.IndexByte(s[begin+i+2:], '.')
-			if j == -1 {
-				break // not dot found, break as above
+		if i > 0 && s[begin+i-1] == '\\' { // escaped do
+			if begin+i+2 > ls {
+				return lenmsg, &Error{"overflow name after escape: " + s}
 			}
-			// i is the end of the label, 2 for \.
-			i += 2 + j
+			j := strings.IndexByte(s[begin+i+1:], '.') // search ahead for another dot
+			if j == -1 {
+				break // no dot found, break as above
+			}
+			// i is the end of the label, 1 for \
+			i += 1 + j
 			escape = true
 		}
 
@@ -240,7 +242,7 @@ func Name(s string, msg []byte, off int, compression map[string]uint16, compress
 
 		// off can already (we're in a loop) be bigger than len(msg)
 		if off+labelLen >= lenmsg {
-			return lenmsg, &Error{"overflow name"}
+			return lenmsg, &Error{"overflow name:" + s}
 		}
 
 		if compress && labelLen > 1 { // don't try to compress '.'
@@ -276,7 +278,7 @@ func Name(s string, msg []byte, off int, compression map[string]uint16, compress
 	}
 
 	if off >= lenmsg {
-		return lenmsg, &Error{"overflow name"}
+		return lenmsg, &Error{"overflow name: " + s}
 	}
 
 	msg[off] = 0
