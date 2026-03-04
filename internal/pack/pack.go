@@ -207,6 +207,7 @@ func Name(s string, msg []byte, off int, compression map[string]uint16, compress
 	var (
 		begin    int
 		labelLen int
+		escape   bool
 	)
 
 	for begin < ls {
@@ -214,9 +215,22 @@ func Name(s string, msg []byte, off int, compression map[string]uint16, compress
 		if i == -1 {
 			break
 		}
-		i += begin
 
-		labelLen = i - begin
+		escape = false
+		if i > 0 && s[begin+i-1] == '\\' { // escaped dot
+			// search ahead for anohter dot
+			j := strings.IndexByte(s[begin+i+2:], '.')
+			if j == -1 {
+				break
+			}
+			// i is the end of the label, 2 for \.
+			i += 2 + j
+			escape = true
+		}
+
+		i += begin
+		labelLen = i - begin - btoi(escape)
+
 		if labelLen >= 1<<6 { // top two bits of length must be clear
 			return lenmsg, &Error{"illegal label type in name: " + s}
 		}
@@ -239,13 +253,28 @@ func Name(s string, msg []byte, off int, compression map[string]uint16, compress
 			compression[s[begin:]] = uint16(off)
 		}
 
-		// the following is covered by the length check above
 		msg[off] = byte(labelLen)
-		copy(msg[off+1:], s[begin:i])
 
+		if !escape {
+			copy(msg[off+1:], s[begin:i])
+			off += 1 + labelLen
+			begin = i + 1
+			continue
+		}
+
+		// slow(er) copy path to skip the escaped dot
+		l := 1
+		for k := begin; k < i; k++ {
+			if s[k] == '\\' {
+				continue
+			}
+			msg[off+l] = s[k]
+			l++
+		}
 		off += 1 + labelLen
 		begin = i + 1
 	}
+
 	if off >= lenmsg {
 		return lenmsg, &Error{"overflow name"}
 	}
@@ -324,4 +353,11 @@ func Names(names []string, msg []byte, off int, compress map[string]uint16) (int
 		}
 	}
 	return off, nil
+}
+
+func btoi(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
 }

@@ -13,13 +13,12 @@ import (
 )
 
 const (
-	maxNameWireOctets = 255 // See RFC 1035 section 2.3.4
-
 	// This is the maximum length of a domain name in presentation format. The
-	// maximum wire length of a domain name is 255 octets (see above), with the
+	// maximum wire length of a domain name is 255 octets, with the
 	// maximum label length being 63. The wire format requires one extra byte over
-	// the presentation format.
-	maxNamePresentationLength = maxNameWireOctets - 1
+	// the presentation format. But we allow escaped dots, which is 2 bytes per a single character.
+	// If all labels are maxium length of 63, this can expand to 63 * 2 + 1 = 127 per label.
+	maxNamePresentationLength = 63*2 + 1 + 63*2 + 1 + 63*2 + 1 + 63*2 + 1
 )
 
 func A(s *cryptobyte.String) (netip.Addr, error) {

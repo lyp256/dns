@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"maps"
 	"testing"
+
+	"codeberg.org/miekg/dns/internal/bin"
 )
 
 func TestName(t *testing.T) {
@@ -32,9 +34,9 @@ func TestName(t *testing.T) {
 		{`www.example.org..`, false, nil},
 		{`support\.norrland.nordlo.com.`, true, newmap(`support\.norrland.nordlo.com.`, 0, "nordlo.com.", 17, "com.", 24)},
 	}
-	buf := make([]byte, 256)
 	for i, tc := range testcases {
 		t.Run(fmt.Sprintf("test %d", i), func(t *testing.T) {
+			buf := make([]byte, 256)
 			comp := map[string]uint16{}
 			_, got := Name(tc.in, buf, 0, comp, true)
 			if (got == nil) != tc.ok {
@@ -46,6 +48,7 @@ func TestName(t *testing.T) {
 			if !maps.Equal(comp, tc.comp) {
 				t.Errorf("expected compression map\n %v, got\n %v", tc.comp, comp)
 			}
+			println(bin.Dump(buf))
 		})
 	}
 }
