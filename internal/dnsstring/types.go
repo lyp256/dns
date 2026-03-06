@@ -116,8 +116,8 @@ const (
 
 // DNSSEC encryption algorithm codes.
 const (
-	_ uint8 = iota
-	RSAMD5
+	_      uint8 = iota
+	RSAMD5       // Deprecated in RFC 6725.
 	DH
 	DSA
 	_ // Skip 4, RFC 6725, section 2.1.
@@ -140,7 +140,6 @@ const (
 
 // AlgorithmToString is a map of algorithm IDs to algorithm names.
 var AlgorithmToString = map[uint8]string{
-	RSAMD5:           "RSAMD5",
 	DH:               "DH",
 	DSA:              "DSA",
 	RSASHA1:          "RSASHA1",

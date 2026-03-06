@@ -48,7 +48,6 @@ const (
 
 // AlgorithmToString is a map of algorithm IDs to algorithm names.
 var AlgorithmToString = map[uint8]string{
-	RSAMD5:           "RSAMD5",
 	DH:               "DH",
 	DSA:              "DSA",
 	RSASHA1:          "RSASHA1",
@@ -69,7 +68,6 @@ var AlgorithmToString = map[uint8]string{
 // AlgorithmToHash is a map of algorithm crypto hash IDs to crypto.Hash's.
 // Newer algorithm that do their own hashing (i.e. ED25519) are not present here.
 var AlgorithmToHash = map[uint8]crypto.Hash{
-	RSAMD5:           crypto.MD5, // Deprecated in RFC 6725.
 	DSA:              crypto.SHA1,
 	RSASHA1:          crypto.SHA1,
 	RSASHA1NSEC3SHA1: crypto.SHA1,
