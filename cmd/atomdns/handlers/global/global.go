@@ -39,6 +39,9 @@ type Global struct {
 	// dou
 	UnixAddr   string
 	UnixLimits Limits
+	// doq
+	QuicAddr   string
+	QuicLimits Limits
 	// tls
 	TlsConfig     *tls.Config // manual
 	TlsCertConfig *certmagic.Config

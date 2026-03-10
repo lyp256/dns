@@ -25,8 +25,10 @@ import (
 	"codeberg.org/miekg/dns/cmd/atomdns/internal/dnslog"
 	"codeberg.org/miekg/dns/cmd/atomdns/internal/dnsserver"
 	"codeberg.org/miekg/dns/cmd/atomdns/internal/zlog"
+	"codeberg.org/miekg/dns/dnsquic"
 	"codeberg.org/miekg/dns/dnsutil"
 	"github.com/caddyserver/certmagic"
+	"github.com/quic-go/quic-go"
 	"golang.org/x/net/netutil"
 )
 
@@ -47,6 +49,9 @@ type Server struct {
 
 	unixservers []*dns.Server
 	unixstarted chan error
+
+	quicservers []*dns.Server
+	quicstarted chan error
 }
 
 // Start starts a server.
@@ -113,22 +118,39 @@ func (s *Server) Start() error {
 			return fmt.Errorf("dou: %w", err)
 		}
 	}
+
+	for i := range s.quicservers {
+		opt := func(srv *dns.Server) (err error) {
+			srv.Net = "quic"
+			srv.Listener, err = quic.Listen(p, srv.TLSConfig, s.quicConfig)
+			return err
+		}
+		go Serve(s.quicstarted, s.quicservers[i], opt)
+	}
+	for range s.quicservers {
+		err := <-s.quicstarted
+		if err != nil {
+			return fmt.Errorf("doq: %w", err)
+		}
+	}
+
 	roles := []slog.Attr{}
 	const r = "role"
 	if addr := s.Addr(); len(addr) > 0 {
 		roles = append(roles, slog.String(r, "DNS:"+addr[0]))
 	}
 
-	if s.global.TlsConfig != nil || s.global.TlsCertConfig != nil {
-		if s.global.HttpLimits.Servers > 0 {
-			roles = append(roles, slog.String(r, "DOH:"+s.HttpAddr()[0]))
-		}
-		if s.global.TlsLimits.Servers > 0 {
-			roles = append(roles, slog.String(r, "DOT:"+s.TlsAddr()[0]))
-		}
+	if s.global.HttpLimits.Servers > 0 {
+		roles = append(roles, slog.String(r, "DOH:"+s.HttpAddr()[0]))
+	}
+	if s.global.TlsLimits.Servers > 0 {
+		roles = append(roles, slog.String(r, "DOT:"+s.TlsAddr()[0]))
 	}
 	if s.global.UnixLimits.Servers > 0 {
 		roles = append(roles, slog.String(r, "DOU:"+s.UnixAddr()[0]))
+	}
+	if s.global.QuicLimits.Servers > 0 {
+		roles = append(roles, slog.String(r, "DOQ:"+s.QuicAddr()[0]))
 	}
 
 	// bit of a cop out, but if roles is empty, we have nothing to run
@@ -265,6 +287,31 @@ func New(conf string, r io.Reader) (*Server, error) {
 		}
 		msgInvalidFunc(s.unixservers[j], global.MetricsN)
 		s.unixservers[j].NotifyStartedFunc = func(_ context.Context) { s.unixstarted <- nil }
+	}
+
+	// doq server
+	s.quicservers = make([]*dns.Server, global.QuicLimits.Servers)
+	s.quicstarted = make(chan error, len(s.quicservers))
+	for j := range s.tlsservers {
+		tlsConfig := &tls.Config{MinVersion: tls.VersionTLS12}
+		if global.TlsConfig != nil {
+			tlsConfig = global.TlsConfig.Clone()
+		}
+		if global.TlsCertConfig != nil {
+			tlsConfig = global.TlsCertConfig.TLSConfig().Clone()
+		}
+		tlsConfig.NextProtos = dnsquic.NextProtos
+		s.tlsservers[j] = &dns.Server{
+			ReuseAddr:     true,
+			ReusePort:     true,
+			TLSConfig:     tlsConfig,
+			Handler:       s.mux,
+			Net:           "tcp",
+			Addr:          global.QuicAddr,
+			MaxTCPQueries: global.QuicLimits.MaxTCPQueries,
+		}
+		msgInvalidFunc(s.quicservers[j], global.MetricsN)
+		s.quicservers[j].NotifyStartedFunc = func(_ context.Context) { s.quicstarted <- nil }
 	}
 
 	// Check if we need something else running on 443 to do the challenge for TLS certs.
@@ -455,6 +502,14 @@ func (s *Server) TlsAddr() []string {
 func (s *Server) UnixAddr() []string {
 	addr := make([]string, len(s.unixservers))
 	for i, srv := range s.unixservers {
+		addr[i] = srv.Listener.Addr().String()
+	}
+	return addr
+}
+
+func (s *Server) QuicAddr() []string {
+	addr := make([]string, len(s.quicservers))
+	for i, srv := range s.quicservers {
 		addr[i] = srv.Listener.Addr().String()
 	}
 	return addr

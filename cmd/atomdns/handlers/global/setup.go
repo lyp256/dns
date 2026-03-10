@@ -200,6 +200,7 @@ func (g *Global) Setup(d conffile.Dispenser) error {
 				log().Info("Startup", "doh", g.HttpAddr, "run", g.HttpLimits.Servers, inf, "path", "/dns-query")
 				return nil
 			})
+
 		case "dou":
 			g.UnixLimits.Servers = 1
 			g.UnixLimits.MaxTCPQueries = -1
@@ -225,6 +226,35 @@ func (g *Global) Setup(d conffile.Dispenser) error {
 			g.OnShutdown(func() error {
 				log().Info("Shutdown", "dou", g.UnixAddr)
 				os.Remove(g.UnixAddr)
+				return nil
+			})
+
+		case "doq":
+			g.QuicLimits.Servers = 1
+			g.QuicLimits.MaxTCPQueries = -1
+			for d.NextBlock(0) {
+				switch d.Val() {
+				case "addr":
+					addrs, err := d.RemainingAddrs()
+					if err != nil {
+						return d.PropErr(err)
+					}
+					if len(addrs) != 1 {
+						return d.PropErr(fmt.Errorf("need single address"))
+					}
+					g.QuicAddr = addrs[0]
+				// case "limits" // TODO(miek).
+				default:
+					return d.ArgErr()
+				}
+			}
+			g.OnStartup(func() error {
+				log().Info("Startup", "doq", g.QuicAddr)
+				return nil
+			})
+			g.OnShutdown(func() error {
+				log().Info("Shutdown", "doq", g.QuicAddr)
+				os.Remove(g.QuicAddr)
 				return nil
 			})
 
