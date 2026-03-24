@@ -7,6 +7,7 @@ require (
 	github.com/caddyserver/certmagic v0.25.2
 	github.com/fsnotify/fsnotify v1.9.0
 	github.com/jmoiron/sqlx v1.4.0
+	github.com/mholt/acmez v1.2.0
 	github.com/oschwald/geoip2-golang/v2 v2.1.0
 	github.com/phemmer/go-iptrie v0.0.0-20240326174613-ba542f5282c9
 	github.com/prometheus/client_golang v1.23.2

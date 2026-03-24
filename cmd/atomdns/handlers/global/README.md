@@ -51,7 +51,9 @@ If no servers (also see below) are defined atomdns starts a (single, but one for
     }
     tls ISSUER {
         cert CERT KEY
-        ca URL
+        ca URL {
+            eab KEY MAC
+        }
         source IP|IFACE [IP|IFACE]...
         contact EMAIL
         directory DIRECTORY
@@ -142,7 +144,8 @@ Querying over a Unix domain socket needs to be done using the TCP packet format,
 
 With `tls` you configure the TLS certificate setup. **ISSUER** can be `manual`, or `lets-encrypt`. The later
 will set up the certificates automatically. If you use relative path in this configuration be sure that `root`
-is set _above_ this config, so that its value is set.
+is set _above_ this config, so that its value is set. By default `tls` will be configured to get certificates
+for all IP addresses it is listening on.
 
 Depending on **ISSUER**, you have the following further configuration:
 
@@ -164,7 +167,8 @@ If **ISSUER** is `lets-encrypt`:
   the time being is Let's Encrypt staging endpoint: <https://acme-staging-v02.api.letsencrypt.org/directory>.
   The production endpoint for Let's Encrypt is <https://acme-v02.api.letsencrypt.org/directory>.
   If after the URL the literal text `test` is used, atomdns will not start a separate web server on port 443,
-  this is to aid in local testing.
+  this is to aid in local testing. If you open a new block you can speficy:
+  - `eab` which allows setting an external account with a **KEY** and **MAC** for the key.
 - `rootca`, can also be used here. This is optional, but can aid in testing.
 
 Both `source` and `contact` are mandatory.

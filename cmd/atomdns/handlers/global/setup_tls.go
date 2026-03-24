@@ -13,6 +13,7 @@ import (
 	"codeberg.org/miekg/dns/cmd/atomdns/internal/zlog"
 	"codeberg.org/miekg/dns/dnshttp"
 	"github.com/caddyserver/certmagic"
+	"github.com/mholt/acmez/v3/acme"
 )
 
 func (g *Global) SetupTLS(d *conffile.Dispenser) error {
@@ -107,6 +108,22 @@ func (g *Global) SetupTLS(d *conffile.Dispenser) error {
 				return d.PropErr(err)
 			}
 			certmagic.DefaultACME.CA = args[0]
+			for d.NextBlock(1) {
+				switch d.Val() {
+				case "eab":
+					args := d.RemainingArgs()
+					if len(args) != 2 {
+						return d.ArgErr()
+					}
+					certmagic.DefaultACME.ExternalAccount = &acme.EAB{
+						KeyID:  args[0],
+						MACKey: args[1],
+					}
+
+				default:
+					return d.ArgErr()
+				}
+			}
 		default:
 			return d.ArgErr()
 		}
