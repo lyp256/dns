@@ -7,6 +7,8 @@ import (
 	"testing"
 
 	"codeberg.org/miekg/dns/rdata"
+
+	"github.com/cloudflare/circl/sign/ed448"
 )
 
 func TestDNSSECSignVerify(t *testing.T) {
@@ -31,6 +33,12 @@ func TestDNSSECSignVerify(t *testing.T) {
 		},
 		{
 			"ed25519", ED25519, 256,
+			[]RR{
+				&SRV{Hdr: Header{Name: "srv.miek.nl.", Class: ClassINET, TTL: 600}, SRV: rdata.SRV{Port: 1000, Weight: 80, Target: "web1.miek.nl."}},
+			},
+		},
+		{
+			"ed448", ED448, 456,
 			[]RR{
 				&SRV{Hdr: Header{Name: "srv.miek.nl.", Class: ClassINET, TTL: 600}, SRV: rdata.SRV{Port: 1000, Weight: 80, Target: "web1.miek.nl."}},
 			},
@@ -61,6 +69,8 @@ func TestDNSSECSignVerify(t *testing.T) {
 				err = sig.Sign(priv.(*ecdsa.PrivateKey), tc.rrs, options)
 			case ED25519:
 				err = sig.Sign(priv.(ed25519.PrivateKey), tc.rrs, options)
+			case ED448:
+				err = sig.Sign(priv.(ed448.PrivateKey), tc.rrs, options)
 			}
 			if err != nil {
 				t.Fatalf("failure to sign: %s", err)

@@ -20,6 +20,8 @@ import (
 	"codeberg.org/miekg/dns/internal/pack"
 	"codeberg.org/miekg/dns/internal/unpack"
 	"codeberg.org/miekg/dns/pkg/pool"
+
+	"github.com/cloudflare/circl/sign/ed448"
 )
 
 // DNSSEC encryption algorithm codes.
@@ -257,7 +259,7 @@ func (rr *RRSIG) Sign(k crypto.Signer, rrset []RR, options *SignOption) error {
 
 	var h hash.Hash
 	hash, ok := AlgorithmToHash[rr.Algorithm]
-	if !ok && rr.Algorithm != ED25519 {
+	if !ok && rr.Algorithm != ED25519 && rr.Algorithm != ED448 {
 		return ErrAlg
 	}
 
@@ -266,7 +268,7 @@ func (rr *RRSIG) Sign(k crypto.Signer, rrset []RR, options *SignOption) error {
 		// See RFC 6944.
 		return ErrAlg
 
-	case ED25519:
+	case ED25519, ED448:
 		signature, err := sign(k, signdata, hash, rr.Algorithm)
 		if err != nil {
 			return err
@@ -296,7 +298,7 @@ func sign(k crypto.Signer, hashed []byte, hash crypto.Hash, alg uint8) ([]byte, 
 	}
 
 	switch alg {
-	case RSASHA1, RSASHA1NSEC3SHA1, RSASHA256, RSASHA512, ED25519:
+	case RSASHA1, RSASHA1NSEC3SHA1, RSASHA256, RSASHA512, ED25519, ED448:
 		return signature, nil
 	case ECDSAP256SHA256, ECDSAP384SHA384:
 		ecdsaSignature := &struct {
@@ -375,7 +377,7 @@ func (rr *RRSIG) Verify(k *DNSKEY, rrset []RR, options *SignOption) error {
 
 	var h hash.Hash
 	hash, ok := AlgorithmToHash[rr.Algorithm]
-	if !ok && rr.Algorithm != ED25519 {
+	if !ok && rr.Algorithm != ED25519 && rr.Algorithm != ED448 {
 		return ErrAlg
 	}
 
@@ -417,6 +419,18 @@ func (rr *RRSIG) Verify(k *DNSKEY, rrset []RR, options *SignOption) error {
 			return nil
 		}
 		return ErrSig
+
+	case ED448:
+		pubkey := k.publicKeyED448()
+		if pubkey == nil {
+			return ErrKey
+		}
+
+		if ed448.Verify(pubkey, signeddata, sigbuf, "") {
+			return nil
+		}
+		return ErrSig
+
 	default:
 		return ErrAlg
 	}

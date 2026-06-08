@@ -14,6 +14,8 @@ import (
 
 	"codeberg.org/miekg/dns/internal/dnslex"
 	"codeberg.org/miekg/dns/internal/pack"
+
+	"github.com/cloudflare/circl/sign/ed448"
 )
 
 // NewPrivate returns a crypto.PrivateKey by parsing the string s.
@@ -70,6 +72,8 @@ func (k *DNSKEY) readPrivate(q io.Reader, file string) (crypto.PrivateKey, error
 		return priv, nil
 	case ED25519:
 		return readPrivateKeyED25519(m)
+	case ED448:
+		return readPrivateKeyED448(m)
 	default:
 		return nil, ErrAlg
 	}
@@ -139,6 +143,26 @@ func readPrivateKeyED25519(m map[string]string) (ed25519.PrivateKey, error) {
 				return nil, fmt.Errorf("ed25519 seed size error")
 			}
 			p = ed25519.NewKeyFromSeed(p1)
+		case "created", "publish", "activate":
+			/* not used in Go (yet) */
+		}
+	}
+	return p, nil
+}
+
+func readPrivateKeyED448(m map[string]string) (ed448.PrivateKey, error) {
+	var p ed448.PrivateKey
+	for k, v := range m {
+		switch k {
+		case "privatekey":
+			p1, err := pack.Base64([]byte(v))
+			if err != nil {
+				return nil, err
+			}
+			if len(p1) != ed448.SeedSize {
+				return nil, fmt.Errorf("ed448 seed size error")
+			}
+			p = ed448.NewKeyFromSeed(p1)
 		case "created", "publish", "activate":
 			/* not used in Go (yet) */
 		}
