@@ -29,7 +29,7 @@ func Labels(s string) (labels int) {
 	}
 }
 
-// Next returns the index of the start of the next label in the string s starting at offset. A negative offset
+// Next returns the index of the start of the next label starting at offset. A negative offset
 // will cause a panic. The bool end is true when the end of the string has been reached. Also see [Prev].
 func Next(s string, offset int) (i int, end bool) {
 	if s == "" {
@@ -44,32 +44,20 @@ func Next(s string, offset int) (i int, end bool) {
 	return i + 1, true
 }
 
-// Prev returns the index of the label when starting from the right and jumping n labels to the left.
-// The bool start is true when the start of the string has been overshot. Also see [Next].
-func Prev(s string, n int) (i int, start bool) {
+// Prev returns the index of the label previous label when starting offset.
+// The bool start is true when the beginning of the string has been reached. Also see [Next].
+func Prev(s string, offset int) (i int, start bool) {
 	if s == "" {
 		return 0, true
 	}
-	if n == 0 {
-		return len(s), false
-	}
-
-	l := len(s) - 1
-	if s[l] == '.' {
-		l--
-	}
-
-	for ; l >= 0 && n > 0; l-- {
-		if s[l] != '.' {
+	for i = offset; i >= 0; i-- {
+		if s[i] != '.' {
 			continue
 		}
-		n--
-		if n == 0 {
-			return l + 1, false
-		}
+		return i + 1, false
 	}
 
-	return 0, n > 1
+	return i + 1, true
 }
 
 // Fqdn return the fully qualified domain name from s. If s is already fully qualified, it behaves as the
