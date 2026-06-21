@@ -44,8 +44,8 @@ func Next(s string, offset int) (i int, end bool) {
 	return i + 1, true
 }
 
-// Prev returns the index of the label previous label when starting offset.
-// The bool start is true when the beginning of the string has been reached. Also see [Next].
+// Prev returns the index of the label previous label when starting offset. An offset longer than the string
+// will cause a panic. The bool start is true when the beginning of the string has been reached. Also see [Next].
 func Prev(s string, offset int) (i int, start bool) {
 	if s == "" {
 		return 0, true
