@@ -50,17 +50,17 @@ func TestPrev(t *testing.T) {
 		int
 	}
 	testcases := map[prev]int{
-		//		{"", 1}:             0,
-		//		{"www.miek.nl.", 0}: 0,
-		//		{"www.miek.nl.", 1}: 0,
-		//		{"www.miek.nl.", 2}: 0,
+		{"", 1}:             0,
+		{"www.miek.nl.", 0}: 0,
+		{"www.miek.nl.", 1}: 0,
+		{"www.miek.nl.", 2}: 0,
 
-		//		{"www.bla.nl", 5}: 4,
-		//		{"www.bla.nl", 9}: 8,
-		//		{"www.bla.nl", 2}: 0,
+		{"www.bla.nl", 5}: 4,
+		{"www.bla.nl", 9}: 8,
+		{"www.bla.nl", 2}: 0,
 
-		//		{"www.miek.nl.", 5}: 4,
-		//		{"www.miek.nl", 5}:  4,
+		{"www.miek.nl.", 5}: 4,
+		{"www.miek.nl", 5}:  4,
 
 		{"www.miek.nl.", 3}: 4,
 	}
