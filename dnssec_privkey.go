@@ -9,8 +9,6 @@ import (
 	"strconv"
 
 	"codeberg.org/miekg/dns/internal/unpack"
-
-	"github.com/cloudflare/circl/sign/ed448"
 )
 
 const format = "Private-key-format: v1.3\n"
@@ -70,12 +68,6 @@ func (k *DNSKEY) PrivateKeyString(p crypto.PrivateKey) string {
 			"PrivateKey: " + private + "\n"
 
 	case ed25519.PrivateKey:
-		private := unpack.Base64(p.Seed())
-		return format +
-			"Algorithm: " + algorithm + "\n" +
-			"PrivateKey: " + private + "\n"
-
-	case ed448.PrivateKey:
 		private := unpack.Base64(p.Seed())
 		return format +
 			"Algorithm: " + algorithm + "\n" +
