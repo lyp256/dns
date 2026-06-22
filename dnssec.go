@@ -19,8 +19,6 @@ import (
 	"codeberg.org/miekg/dns/internal/pack"
 	"codeberg.org/miekg/dns/internal/unpack"
 	"codeberg.org/miekg/dns/pkg/pool"
-
-	"github.com/cloudflare/circl/sign/ed448"
 )
 
 // DNSSEC encryption algorithm codes.
@@ -409,14 +407,18 @@ func (rr *RRSIG) Verify(k *DNSKEY, rrset []RR, options *SignOption) error {
 		return ErrSig
 
 	case ED448:
+		if ed448Verifier == nil {
+			return ErrAlg
+		}
 		pubkey := k.publicKeyED448()
 		if pubkey == nil {
 			return ErrKey
 		}
 
-		if ed448.Verify(pubkey, signeddata, sigbuf, "") {
+		if ed448Verifier(pubkey, signeddata, sigbuf) {
 			return nil
 		}
+
 		return ErrSig
 
 	default:
