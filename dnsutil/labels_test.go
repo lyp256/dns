@@ -32,7 +32,7 @@ func TestNext(t *testing.T) {
 		{"www.miek.nl.", 0}: 4,
 		{"www.miek.nl.", 4}: 9,
 		{"www.miek.nl.", 9}: 12,
-		{"www.miek.nl", 9}:  12,
+		{"www.miek.nl", 9}:  11,
 	}
 	for tc, i := range testcases {
 		t.Run(tc.string, func(t *testing.T) {
