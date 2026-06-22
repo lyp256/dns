@@ -18,7 +18,7 @@ var bigIntOne = big.NewInt(1)
 // PrivateKeyString converts a PrivateKey to a string. This string has the same
 // format as the private-key-file of BIND9 (Private-key-format: v1.3).
 // It needs some info from the key (the algorithm), so its a method of the DNSKEY.
-// It supports *rsa.PrivateKey, *ecdsa.PrivateKey, ed25519.PrivateKey and ed448.PrivateKey.
+// It supports *rsa.PrivateKey, *ecdsa.PrivateKey and ed25519.PrivateKey.
 func (k *DNSKEY) PrivateKeyString(p crypto.PrivateKey) string {
 	algorithm := strconv.Itoa(int(k.Algorithm))
 	algorithm += " (" + AlgorithmToString[k.Algorithm] + ")"
