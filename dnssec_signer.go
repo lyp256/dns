@@ -173,7 +173,7 @@ func (k *DNSKEY) publicKeyED25519() ed25519.PublicKey {
 	return keybuf
 }
 
-func (k *DNSKEY) publicKeyED448() ed448PublicKey {
+func (k *DNSKEY) publicKeyED448() ED448PublicKey {
 	keybuf, err := pack.Base64([]byte(k.PublicKey))
 	if err != nil {
 		return nil
