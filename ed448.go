@@ -1,5 +1,13 @@
 package dns
 
+// For ED448 verification, an external verifier func needs to be registered
+// Example:
+
+// import "github.com/cloudflare/circl/sign/ed448"
+// dns.RegisterED448Verifier(func(pub ed448PublicKey, message []byte, sig []byte) bool {
+// 	return ed448.Verify(ed448.PublicKey(pub), message, sig, "")
+// })
+
 const ed448PublicKeySize = 57
 
 type ed448PublicKey []byte
