@@ -1,7 +1,11 @@
 package dns
 
-var ed448Verifier func(pub, message, sig []byte) bool
+const ed448PublicKeySize = 57
 
-func RegisterED448Verifier(f func(pub, message, sig []byte) bool) {
+type ed448PublicKey []byte
+
+var ed448Verifier func(pub ed448PublicKey, message, sig []byte) bool
+
+func RegisterED448Verifier(f func(pub ed448PublicKey, message, sig []byte) bool) {
 	ed448Verifier = f
 }

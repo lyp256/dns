@@ -9,8 +9,6 @@ import (
 	"sort"
 
 	"codeberg.org/miekg/dns/internal/pack"
-
-	"github.com/cloudflare/circl/sign/ed448"
 )
 
 // canonicalize will put the RR in Canonical form, see RFC 4034: 6.2.  Canonical RR Form. (2) - domain name to lowercase
@@ -175,12 +173,12 @@ func (k *DNSKEY) publicKeyED25519() ed25519.PublicKey {
 	return keybuf
 }
 
-func (k *DNSKEY) publicKeyED448() ed448.PublicKey {
+func (k *DNSKEY) publicKeyED448() ed448PublicKey {
 	keybuf, err := pack.Base64([]byte(k.PublicKey))
 	if err != nil {
 		return nil
 	}
-	if len(keybuf) != ed448.PublicKeySize {
+	if len(keybuf) != ed448PublicKeySize {
 		return nil
 	}
 	return keybuf
