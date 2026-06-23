@@ -5,7 +5,6 @@ go 1.25.0
 require (
 	github.com/apparentlymart/go-cidr v1.1.0
 	github.com/caddyserver/certmagic v0.25.2
-	github.com/cloudflare/circl v1.6.3
 	github.com/fsnotify/fsnotify v1.9.0
 	github.com/jmoiron/sqlx v1.4.0
 	github.com/oschwald/geoip2-golang/v2 v2.1.0
