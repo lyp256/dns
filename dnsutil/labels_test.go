@@ -2,6 +2,7 @@ package dnsutil
 
 import (
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -170,6 +171,18 @@ func TestIsName(t *testing.T) {
 		"mi\\k.nl.":         true,
 		"mi\\k.nl":          true,
 		"":                  true,
+		// A label whose label length must be measured in DNS wire-format
+		// octets, not raw characters. This PTR target (from a reverse zone
+		// file) holds 21 \DDD escapes representing 21 wire octets, but 84 raw
+		// characters. It must be accepted because 21 < 63. Regression for
+		// DDIDNS-8552 (escaped/Unicode PTR targets rejected after v1->v2).
+		"\\231\\131\\130\\232\\139\\185\\230\\158\\156\\231\\154\\132\\233\\173\\148\\229\\175\\188\\228\\185\\166.georgetown.edu.": true,
+		// 21 single-octet \X escapes -> 21 wire octets, accepted.
+		strings.Repeat("\\a", 21) + ".test.": true,
+		// 62 \DDD escapes -> 62 wire octets (< 63), accepted.
+		strings.Repeat("\\200", 62) + ".test.": true,
+		// 64 \DDD escapes -> 64 wire octets (> 63), rejected.
+		strings.Repeat("\\200", 64) + ".test.": false,
 	}
 	for tc, ok := range testcases {
 		ok1 := IsName(tc)
