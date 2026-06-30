@@ -129,7 +129,28 @@ func IsName(s string) bool {
 		}
 		i += begin
 
+		// labelLen is the label length measured in DNS wire-format octets.
+		// The common case (no escapes) is the raw byte count. Only when the
+		// label contains a backslash do we count escape sequences (\DDD and \X)
+		// as a single wire-format octet each; counting their raw characters
+		// would incorrectly reject valid escaped or multi-byte labels. See
+		// RFC 1035, section 5.1.
 		labelLen := i - begin
+		if strings.IndexByte(s[begin:i], '\\') != -1 {
+			labelLen = 0
+			for j := begin; j < i; j++ {
+				if s[j] == '\\' {
+					if j+3 < i && s[j+1] >= '0' && s[j+1] <= '9' &&
+						s[j+2] >= '0' && s[j+2] <= '9' &&
+						s[j+3] >= '0' && s[j+3] <= '9' {
+						j += 3 // \DDD escape: three digit characters, one octet.
+					} else {
+						j++ // \X escape: one character, one octet.
+					}
+				}
+				labelLen++
+			}
+		}
 		// top two bits of length must be clear and two dots back to back is not legal
 		if labelLen == 0 || labelLen >= 1<<6 {
 			return false
